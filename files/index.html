@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harry as a Service · Holdo</title>
+<link rel="stylesheet" href="/runtime/theme.css">
+<link rel="stylesheet" href="hs.css">
+</head>
+<body>
+
+<div class="hs">
+  <div class="hs-topbar hs-noprint" id="barra-superior">
+    <button class="hs-top-brand" type="button" data-vista="inicio" aria-label="Holdo: ir al inicio">
+      <svg class="hs-top-logo" role="img" aria-label="Holdo" viewBox="70 82 700 177" focusable="false">
+        <path class="hs-logo-dot" d="M745.171 218.17C748.692 218.168 752.135 219.21 755.064 221.165C757.992 223.121 760.275 225.901 761.624 229.153C762.972 232.406 763.326 235.986 762.639 239.44C761.953 242.894 760.257 246.066 757.767 248.556C755.277 251.046 752.105 252.742 748.651 253.428C745.197 254.115 741.617 253.761 738.364 252.413C735.111 251.064 732.332 248.781 730.376 245.853C728.421 242.924 727.379 239.481 727.381 235.96C727.332 233.61 727.758 231.275 728.635 229.094C729.512 226.914 730.82 224.933 732.482 223.271C734.144 221.609 736.125 220.301 738.305 219.424C740.486 218.547 742.821 218.121 745.171 218.17Z"/>
+        <path d="M528.54 219.84V160.61C523.91 155.74 513.43 148.91 498.81 148.91C475.41 148.91 459.08 165.98 459.08 190.11C459.08 214.48 473.94 230.81 498.32 230.81C512.7 230.81 523.67 224.96 528.54 219.81V219.84ZM433.24 190.38C433.24 152.11 461.51 126.03 494.17 126.03C511.72 126.03 522.93 132.61 528.54 137.24V87H554.13V250.31H530.98V240.31C525.37 245.91 512.45 253.71 494.17 253.71C460.29 253.71 433.24 228.12 433.24 190.34"/>
+        <path d="M642.331 230.32C664.761 230.32 680.111 212.77 680.111 189.86C680.111 167.19 664.761 149.16 642.331 149.16C619.421 149.16 604.551 166.46 604.551 189.86C604.551 212.77 619.421 230.32 642.331 230.32V230.32ZM642.331 126C678.161 126 705.951 152.81 705.951 189.86C705.951 226.91 678.161 253.72 642.331 253.72C606.501 253.72 578.721 226.91 578.721 189.86C578.721 153.54 606.501 126 642.331 126"/>
+        <path d="M290.95 230.32C313.37 230.32 328.73 212.77 328.73 189.86C328.73 167.19 313.37 149.16 290.95 149.16C268.04 149.16 253.17 166.46 253.17 189.86C253.17 212.77 268.04 230.32 290.95 230.32V230.32ZM290.95 126C326.78 126 354.57 152.81 354.57 189.86C354.57 226.91 326.78 253.72 290.95 253.72C255.12 253.72 227.33 226.91 227.33 189.86C227.33 153.54 255.12 126 290.95 126"/>
+        <path d="M406.26 87H380.67V250.3H406.26V87Z"/>
+        <path d="M139.48 149.03C161.29 149.03 176.48 166.13 177.22 187.95V249.95H202.98V187.95C202.14 151.86 174.74 125.95 139.54 125.95H100.54V87H75V250H100.54V149.03H139.48Z"/>
+      </svg>
+    </button>
+    <nav class="hs-menu" aria-label="Secciones">
+      <button class="hs-menu-i" type="button" data-vista="inicio">Inicio</button>
+      <button class="hs-menu-i" type="button" data-vista="portafolios">Portafolios</button>
+      <button class="hs-menu-i" type="button" data-vista="clientes">Clientes</button>
+      <button class="hs-menu-i" type="button" data-vista="mercados">Inteligencia de mercados</button>
+    </nav>
+    <span class="hs-spacer"></span>
+    <div class="hs-top-actions">
+      <button class="hs-btn hs-go hs-small" type="button" id="hs-abrir-guardar" aria-expanded="false" aria-controls="hs-pop-guardar" hidden>Guardar simulación</button>
+      <div class="hs-pop" id="hs-pop-guardar" hidden>
+        <form class="hs-pop-form" id="hs-form-guardar">
+          <label>Nombre de la simulación<input class="hs-input" id="hs-nombre-sim" name="nombre" type="text" maxlength="80" placeholder="Ej.: Balanceado CLP, step 2%" autocomplete="off"></label>
+          <p class="hs-note">Se guardan las condiciones y el resultado. Solo tú ves tus simulaciones guardadas.</p>
+          <div class="hs-pop-btns">
+            <button class="hs-btn hs-small" type="button" id="hs-cerrar-guardar">Cancelar</button>
+            <button class="hs-btn hs-primary hs-small" type="submit">Guardar</button>
+          </div>
+        </form>
+        <p class="hs-save-msg is-ok" id="hs-guardado-ok" hidden>Simulación guardada. <button class="hs-link" type="button" data-vista="portafolios">Verla en Portafolios</button></p>
+        <p class="hs-save-msg is-err" id="hs-guardado-err" hidden>No se pudo guardar la simulación. Vuelve a intentarlo.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Inicio ================= -->
+  <section class="hs-vista" id="inicio">
+    <div class="hs-hero2">
+      <svg class="hs-hero2-deco" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="hs-hero2-area" d="M0 172 L60 150 L120 160 L180 122 L240 132 L300 96 L360 106 L420 68 L480 78 L540 40 L600 26 L600 200 L0 200 Z"/>
+        <path class="hs-hero2-line" d="M0 172 L60 150 L120 160 L180 122 L240 132 L300 96 L360 106 L420 68 L480 78 L540 40 L600 26"/>
+      </svg>
+      <div class="hs-hero2-txt">
+        <h1 data-draw="saludo">—</h1>
+        <p class="hs-hero2-sub">Simula estrategias con Harry, asígnalas a tus clientes y sigue el mercado desde un solo lugar.</p>
+      </div>
+      <div class="hs-hero2-stats">
+        <div class="hs-stat"><b data-draw="home-n" data-source="guardadas">—</b><span>Simulaciones guardadas</span></div>
+        <div class="hs-stat"><b data-draw="home-cli" data-source="clientes">—</b><span>Clientes</span></div>
+        <div class="hs-stat"><b data-draw="home-port" data-source="carteras">—</b><span>Portafolios asignados</span></div>
+      </div>
+    </div>
+
+    <div class="hs-home">
+      <button class="hs-home-card hs-tone-1" type="button" data-vista="portafolios" id="caja-portafolios">
+        <span class="hs-home-band"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z"/><path d="M14 2.5A7.5 7.5 0 0 1 21.5 10H14z"/></svg></span></span>
+        <span class="hs-home-body">
+          <span class="hs-home-t">Portafolios</span>
+          <span class="hs-home-d">Simula estrategias con Harry, revisa las simulaciones que guardaste y crea nuevas.</span>
+          <span class="hs-home-cta">Entrar →</span>
+        </span>
+      </button>
+      <button class="hs-home-card hs-tone-2" type="button" data-vista="clientes" id="caja-clientes">
+        <span class="hs-home-band"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg></span></span>
+        <span class="hs-home-body">
+          <span class="hs-home-t">Clientes</span>
+          <span class="hs-home-d">Revisa el perfil de cada cliente y en qué está invertido. Pronto podrás asignarles estrategias simuladas.</span>
+          <span class="hs-home-cta">Entrar →</span>
+        </span>
+      </button>
+      <button class="hs-home-card hs-tone-3" type="button" data-vista="mercados" id="caja-inteligencia">
+        <span class="hs-home-band"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg></span></span>
+        <span class="hs-home-body">
+          <span class="hs-home-t">Inteligencia de mercados</span>
+          <span class="hs-home-d">Pregunta por precios, rentabilidades, volatilidades y correlaciones, o por tus clientes, y recibe gráficos y tablas.</span>
+          <span class="hs-home-cta">Entrar →</span>
+        </span>
+      </button>
+    </div>
+
+    <div class="hs-home2">
+      <div class="hs-card" id="recientes">
+        <div class="hs-card-head"><div><h3>Simulaciones recientes</h3></div><button class="hs-link" type="button" data-vista="portafolios">Ver todas</button></div>
+        <div data-draw="home-recientes" data-source="guardadas"></div>
+      </div>
+      <div class="hs-card" id="clientes-inicio">
+        <div class="hs-card-head"><div><h3>Clientes</h3></div><button class="hs-link" type="button" data-vista="clientes">Ver todos</button></div>
+        <div data-draw="home-clientes" data-source="clientes cli_totales"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Clientes (datos de ejemplo) ================= -->
+  <section class="hs-vista" id="clientes" hidden>
+    <nav class="hs-bc" aria-label="Ruta"><button type="button" data-vista="inicio">Inicio</button><span aria-hidden="true">/</span><span aria-current="page">Clientes</span></nav>
+    <div class="hs-mz">
+    <div class="hs-mz-main">
+      <header class="hs-vhead hs-vhead-row">
+        <div><h1>Clientes</h1></div>
+        <span class="hs-sample">Datos de ejemplo</span>
+      </header>
+      <div id="lienzo-clientes" data-draw="ag-lienzo" data-source="clientes carteras posiciones" aria-live="polite"></div>
+      <div class="hs-card hs-cli-card" id="lista-clientes">
+        <div data-draw="clientes-lista" data-source="clientes carteras cli_invertido"></div>
+      </div>
+    </div>
+    <aside class="hs-card hs-chat hs-mz-chat" id="chat-clientes" aria-label="Agente de clientes">
+      <div class="hs-mz-chat-head"><span class="hs-mz-av is-lg" aria-hidden="true">H</span><div><b>Harry · Clientes</b><span class="hs-note"><i class="hs-mz-on" aria-hidden="true"></i>En línea</span></div><span class="hs-spacer"></span><button class="hs-btn hs-small" type="button" id="ag-chat-limpiar" title="Nueva conversación">Nueva</button></div>
+      <div class="hs-chat-log" data-draw="ag-chat" data-source="clientes carteras posiciones" aria-live="polite"></div>
+      <form class="hs-composer" id="ag-chat-form">
+        <textarea class="hs-composer-in" id="ag-chat-q" rows="2" maxlength="300" placeholder="Pregúntale a Harry por tus clientes…" aria-label="Tu pregunta"></textarea>
+        <div class="hs-composer-bar">
+          <span class="hs-spacer"></span>
+          <button class="hs-send" type="submit" aria-label="Enviar pregunta"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+        </div>
+      </form>
+    </aside>
+    </div>
+  </section>
+
+  <section class="hs-vista" id="cliente" hidden>
+    <nav class="hs-bc" aria-label="Ruta"><button type="button" data-vista="inicio">Inicio</button><span aria-hidden="true">/</span><button type="button" data-vista="clientes">Clientes</button><span aria-hidden="true">/</span><span aria-current="page" data-draw="cli-bc">—</span></nav>
+    <div class="hs-card hs-cli-top" id="ficha-cliente">
+      <div data-draw="cli-head" data-source="clientes">—</div>
+      <button class="hs-btn" type="button" disabled>Asignar estrategia simulada <small class="hs-soon">Pronto</small></button>
+    </div>
+    <div class="hs-cli-kpis" id="resumen-cliente" data-draw="cli-kpis" data-source="cli_invertido cli_totales"></div>
+
+    <div class="hs-card hs-mis-carteras" id="carteras-cliente">
+      <div class="hs-card-head"><div>
+        <h3>Carteras</h3>
+        <p class="hs-note">Crea una cartera, sube sus posiciones en CSV y simúlala con Harry. Solo tú ves las carteras que creas.</p>
+      </div></div>
+      <form class="hs-cart-form" id="hs-form-cartera">
+        <label>Nombre de la cartera<input class="hs-input" id="hs-cart-nombre" type="text" maxlength="60" placeholder="Ej.: Casa" autocomplete="off" required></label>
+        <label>Moneda<select class="dash-select hs-input" id="hs-cart-moneda"><option value="CLP">CLP · pesos</option><option value="USD">USD · dólares</option></select></label>
+        <button class="hs-btn hs-go" type="submit">+ Agregar cartera</button>
+      </form>
+      <p class="hs-save-msg is-err" id="hs-cart-err" hidden>No se pudo crear la cartera. Vuelve a intentarlo.</p>
+      <div class="hs-cart-list" data-draw="cli-carteras" data-source="mis_carteras precios precios_clp guardadas adaptados"></div>
+    </div>
+
+    <h2 class="hs-cli-h2">Propuestas de portafolio</h2>
+    <p class="hs-note">Estrategias propuestas al cliente. Sus montos son referenciales y no suman a lo invertido.</p>
+    <div class="hs-cli-ports" id="portafolios-cliente" data-draw="cli-ports" data-source="carteras posiciones cli_clases"></div>
+    <p class="hs-foot">Datos de ejemplo para mostrar la sección. No corresponden a clientes reales.</p>
+  </section>
+
+  <!-- ================= Portafolios: simulaciones guardadas ================= -->
+  <section class="hs-vista" id="portafolios" hidden>
+    <nav class="hs-bc" aria-label="Ruta"><button type="button" data-vista="inicio">Inicio</button><span aria-hidden="true">/</span><span aria-current="page">Portafolios</span></nav>
+    <header class="hs-vhead hs-vhead-row">
+      <div>
+        <h1>Portafolios</h1>
+        <p class="hs-sub">Dos tipos: simulados, que arma Harry con sus reglas, y adaptados, que armas tú con un % por instrumento y mes.</p>
+      </div>
+      <div class="hs-actions">
+        <button class="hs-btn" type="button" data-nuevo-adaptado="1">+ Nuevo adaptado</button>
+        <button class="hs-btn hs-go" type="button" data-nueva-sim="1">+ Nueva simulación</button>
+      </div>
+    </header>
+
+    <div class="hs-card hs-ad-editor" id="editor-adaptado" hidden>
+      <div class="hs-card-head"><div>
+        <p class="hs-eyebrow">Portafolio adaptado</p>
+        <h3 data-draw="ad-titulo">—</h3>
+        <p class="hs-note">Elige la moneda, el mes y el % de cada instrumento. Los pesos deben sumar 100%. Los portafolios adaptados los ven todos los usuarios del tablero.</p>
+      </div></div>
+      <div class="hs-ad-campos">
+        <label>Nombre<input class="hs-input" id="ad-nombre" type="text" maxlength="60" placeholder="Ej.: Conservador CLP a medida" autocomplete="off"></label>
+        <label>Moneda<select class="dash-select hs-input" id="ad-moneda"><option value="CLP">CLP · pesos</option><option value="USD">USD · dólares</option></select></label>
+        <label>Mes<select class="dash-select hs-input" id="ad-mes-sel" data-draw="ad-meses"></select></label>
+        <label id="ad-mes-nuevo-lbl">Nuevo mes<input class="hs-input" id="ad-mes" type="month"></label>
+      </div>
+      <div data-draw="ad-filas" data-source="precios precios_clp"></div>
+      <div class="hs-ad-pie">
+        <button class="hs-btn hs-small" type="button" id="ad-agregar">+ Agregar instrumento</button>
+        <button class="hs-link" type="button" id="ad-repartir">Repartir en partes iguales</button>
+        <span class="hs-spacer"></span>
+        <span data-draw="ad-total">—</span>
+      </div>
+      <div class="hs-ad-msgs" data-draw="ad-errores" aria-live="polite"></div>
+      <footer class="hs-nav">
+        <button class="hs-btn" type="button" id="ad-cancelar">Cerrar</button>
+        <button class="hs-link" type="button" id="ad-borrar-mes" hidden>Borrar este mes</button>
+        <span class="hs-spacer"></span>
+        <button class="hs-btn hs-go" type="button" id="ad-guardar">Guardar mes</button>
+      </footer>
+    </div>
+
+    <h2 class="hs-cli-h2">Simulados</h2>
+    <div id="simulaciones-guardadas" data-draw="guardadas" data-source="guardadas carteras"></div>
+
+    <h2 class="hs-cli-h2">Adaptados</h2>
+    <div id="portafolios-adaptados" data-draw="adaptados" data-source="adaptados"></div>
+    <div class="hs-card" id="estrategias-clientes">
+      <div class="hs-card-head"><div><h3>Estrategias en clientes</h3><p class="hs-note">Cuántos clientes tienen cada estrategia Harry y cuánto suman.</p></div><button class="hs-link" type="button" data-vista="clientes">Ver clientes</button></div>
+      <div data-draw="estrategias" data-source="carteras clientes"></div>
+    </div>
+  </section>
+
+  <!-- ================= Inteligencia de mercados: chat sobre precios y clientes ================= -->
+  <section class="hs-vista" id="mercados" hidden>
+    <div class="hs-mz">
+    <div class="hs-mz-main" id="lienzo-mercados" data-draw="mz-lienzo" data-source="precios precios_clp clientes carteras mis_carteras cli_invertido" aria-live="polite"></div>
+    <aside class="hs-card hs-chat hs-mz-chat" id="chat-mercados" aria-label="Chat con Harry">
+      <div class="hs-mz-chat-head"><span class="hs-mz-av is-lg" aria-hidden="true">H</span><div><b>Harry</b><span class="hs-note"><i class="hs-mz-on" aria-hidden="true"></i>En línea</span></div><span class="hs-spacer"></span><button class="hs-btn hs-small" type="button" id="hs-chat-limpiar" title="Nueva conversación">Nueva</button></div>
+      <div class="hs-chat-log" data-draw="chat" data-source="precios precios_clp clientes carteras mis_carteras cli_invertido" aria-live="polite"></div>
+      <form class="hs-composer" id="hs-chat-form">
+        <textarea class="hs-composer-in" id="hs-chat-q" rows="2" maxlength="300" placeholder="Pregúntale a Harry…" aria-label="Tu pregunta"></textarea>
+        <div class="hs-composer-bar">
+          <span class="hs-spacer"></span>
+          <button class="hs-send" type="submit" aria-label="Enviar pregunta"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+        </div>
+      </form>
+    </aside>
+    </div>
+  </section>
+
+  <!-- ================= Simulador ================= -->
+  <section class="hs-vista" id="simulador" hidden>
+  <nav class="hs-bc" aria-label="Ruta"><button type="button" data-vista="inicio">Inicio</button><span aria-hidden="true">/</span><button type="button" data-vista="portafolios">Portafolios</button><span aria-hidden="true">/</span><span aria-current="page" data-draw="bc-sim">—</span></nav>
+
+  <!-- cartera del cliente que se está simulando (se muestra al entrar desde «Simular con Harry») -->
+  <div class="hs-card hs-sim-cartera hs-noprint" id="cartera-simulada" hidden>
+    <div class="hs-sim-cartera-t">
+      <span class="hs-eyebrow">Cartera del cliente</span>
+      <div data-draw="sim-cartera" data-source="mis_carteras precios precios_clp">—</div>
+    </div>
+    <label class="hs-caja">Caja disponible (opcional)
+      <span class="hs-suffix"><input class="hs-input" id="hs-caja" type="number" min="0" step="any" inputmode="decimal" placeholder="0"><span data-draw="caja-moneda">—</span></span>
+    </label>
+    <button class="hs-link" type="button" id="hs-desvincular">Quitar cartera</button>
+  </div>
+
+  <nav class="hs-stepper hs-noprint" aria-label="Pasos de la simulación">
+    <ol>
+      <li><button class="hs-st" type="button" data-ir="0"><span class="hs-st-n">1</span><span class="hs-st-t"><b>Moneda</b><small>USD o CLP</small></span></button></li>
+      <li><button class="hs-st" type="button" data-ir="1"><span class="hs-st-n">2</span><span class="hs-st-t"><b>Universo</b><small>Instrumentos elegibles</small></span></button></li>
+      <li><button class="hs-st" type="button" data-ir="2"><span class="hs-st-n">3</span><span class="hs-st-t"><b>Reglas del fondo</b><small>Límites y estimación</small></span></button></li>
+      <li><button class="hs-st" type="button" data-ir="3"><span class="hs-st-n">4</span><span class="hs-st-t"><b>Perfiles</b><small>Riesgo y simulación</small></span></button></li>
+      <li><button class="hs-st" type="button" data-ir="4" disabled><span class="hs-st-n">5</span><span class="hs-st-t"><b>Resultados</b><small>Desempeño y carteras</small></span></button></li>
+    </ol>
+    <div class="hs-progress" aria-hidden="true"><span class="hs-progress-fill"></span></div>
+  </nav>
+
+  <div class="hs-layout is-full">
+    <div class="hs-main">
+
+      <!-- ================= Paso 1 en pantalla: moneda (interno 0) ================= -->
+      <section class="hs-paso hs-noprint" id="paso-0">
+        <header class="hs-sec-head">
+          <p class="hs-eyebrow">Paso 1 de 5</p>
+          <h2>Elige la moneda del fondo</h2>
+          <p class="hs-sub">La moneda define con qué instrumentos y precios trabaja Harry. Las reglas y los perfiles que fijes después valen igual para las dos.</p>
+        </header>
+        <div class="hs-monedas" role="radiogroup" aria-label="Moneda del fondo" id="monedas">
+          <label class="hs-moneda" id="moneda-usd">
+            <input type="radio" name="hs-moneda" value="USD">
+            <span class="hs-moneda-top"><span class="hs-moneda-code">USD</span><span class="hs-moneda-name">Dólares</span><span class="hs-check" aria-hidden="true"></span></span>
+            <p>ETF listados en EE.UU.: renta fija, índices amplios, temáticos y commodities.</p>
+            <span class="hs-moneda-meta" data-draw="m-usd" data-source="precios">—</span>
+          </label>
+          <label class="hs-moneda" id="moneda-clp">
+            <input type="radio" name="hs-moneda" value="CLP">
+            <span class="hs-moneda-top"><span class="hs-moneda-code">CLP</span><span class="hs-moneda-name">Pesos chilenos</span><span class="hs-check" aria-hidden="true"></span></span>
+            <p>Fondos ETF Singular y acciones de la Bolsa de Santiago.</p>
+            <span class="hs-moneda-meta" data-draw="m-clp" data-source="precios_clp">—</span>
+          </label>
+        </div>
+        <footer class="hs-nav">
+          <div class="hs-val" data-draw="val-0"></div>
+          <span class="hs-spacer"></span>
+          <button class="hs-btn hs-primary" type="button" data-sig="1">Continuar: universo →</button>
+        </footer>
+      </section>
+
+      <!-- ================= Paso 2 en pantalla: universo (interno 1) ================= -->
+      <section class="hs-paso hs-noprint" id="paso-1" hidden>
+        <header class="hs-sec-head">
+          <p class="hs-eyebrow">Paso 2 de 5</p>
+          <h2>Define el universo de inversión</h2>
+          <p class="hs-sub">Elige en qué instrumentos puede invertir el fondo. Harry decide cada mes cuánto pesa cada uno.</p>
+        </header>
+        <div class="hs-toolbar" id="universo-resumen">
+          <div data-draw="u-cuenta" data-source="precios precios_clp">—</div>
+          <div class="hs-actions">
+            <button class="hs-btn hs-small" type="button" data-u="todos">Seleccionar todos</button>
+            <button class="hs-btn hs-small" type="button" data-u="ninguno">Limpiar selección</button>
+          </div>
+        </div>
+        <div class="hs-universo" id="universo" data-draw="universo" data-source="precios precios_clp"></div>
+        <footer class="hs-nav">
+          <div class="hs-val" data-draw="val-1"></div>
+          <button class="hs-btn" type="button" data-ant="0">← Moneda</button>
+          <span class="hs-spacer"></span>
+          <button class="hs-btn hs-primary" type="button" data-sig="2">Continuar: reglas del fondo →</button>
+        </footer>
+      </section>
+
+      <!-- ================= Paso 2 ================= -->
+      <section class="hs-paso hs-noprint" id="paso-2" hidden>
+        <header class="hs-sec-head">
+          <p class="hs-eyebrow">Paso 3 de 5</p>
+          <h2>Fija las reglas del fondo</h2>
+          <p class="hs-sub">Estos límites valen para todas las carteras del fondo. Definen cuánto se puede concentrar, cuán fina es la grilla de pesos y con cuánta historia mide Harry el riesgo.</p>
+        </header>
+        <div class="hs-fields">
+          <div class="hs-field" id="campo-maxnombres">
+            <span class="hs-field-k">Diversificación</span>
+            <h3><label for="hs-maxnombres">Máximo de ETF por cartera</label></h3>
+            <p>Cuántos instrumentos puede tener cada cartera. Menos ETF, carteras más simples de ejecutar.</p>
+            <div class="hs-suffix"><input class="hs-input" id="hs-maxnombres" type="number" min="1" max="30" step="1"><span>ETF</span></div>
+            <div class="hs-field-foot"></div>
+          </div>
+          <div class="hs-field" id="campo-maxetf">
+            <span class="hs-field-k">Concentración</span>
+            <h3><label for="hs-maxetf">Peso máximo por ETF</label></h3>
+            <p>Tope de cualquier ETF en una cartera. Junto con el máximo de ETF, debe permitir llegar a 100%.</p>
+            <div class="hs-suffix"><input class="hs-input" id="hs-maxetf" type="number" min="1" max="100" step="1"><span>%</span></div>
+            <div class="hs-field-foot"></div>
+          </div>
+          <div class="hs-field" id="campo-maxtem">
+            <span class="hs-field-k">Riesgo temático</span>
+            <h3><label for="hs-maxtem">Peso máximo por temático</label></h3>
+            <p>Tope más estricto para cada instrumento de sectores, regiones, tendencias o acciones individuales.</p>
+            <div class="hs-suffix"><input class="hs-input" id="hs-maxtem" type="number" min="0" max="100" step="1"><span>%</span></div>
+            <div class="hs-field-foot"></div>
+          </div>
+          <div class="hs-field" id="campo-maxcmdetf">
+            <span class="hs-field-k">Riesgo commodities</span>
+            <h3><label for="hs-maxcmdetf">Peso máximo por commodity</label></h3>
+            <p>Tope para cada ETF de metales, energía o agricultura. La suma de commodities de cada perfil se fija en el paso 4.</p>
+            <div class="hs-suffix"><input class="hs-input" id="hs-maxcmdetf" type="number" min="0" max="100" step="1"><span>%</span></div>
+            <div class="hs-field-foot"></div>
+          </div>
+          <div class="hs-field" id="campo-step">
+            <span class="hs-field-k">Granularidad</span>
+            <h3 id="lbl-step">Step de los pesos</h3>
+            <p>Tamaño mínimo en que se mueven los pesos: con 2%, cada ETF pesa 0%, 2%, 4%…</p>
+            <div class="hs-seg" role="radiogroup" aria-labelledby="lbl-step">
+              <label><input type="radio" name="hs-step" value="0.01"><span>1%</span></label>
+              <label><input type="radio" name="hs-step" value="0.02"><span>2%</span></label>
+              <label><input type="radio" name="hs-step" value="0.05"><span>5%</span></label>
+            </div>
+            <details class="hs-field-foot hs-more">
+              <summary>¿Cómo influye?</summary>
+              <ul>
+                <li><b>Step chico (1%)</b>: la cartera queda más cerca de los pesos que calcula el optimizador.</li>
+                <li><b>Step grande (5%)</b>: carteras más simples de leer y ejecutar, con menos cambios chicos de un mes a otro, pero más lejos del óptimo.</li>
+                <li>Los topes y mínimos también se ajustan a la grilla: un máximo de 75% de renta fija queda en 74% con step 2%.</li>
+              </ul>
+            </details>
+          </div>
+          <div class="hs-field" id="campo-historia">
+            <span class="hs-field-k">Estimación</span>
+            <h3 id="lbl-historia">Ventana de historia</h3>
+            <p>Meses de precios con que Harry mide la volatilidad de cada ETF y sus correlaciones.</p>
+            <div class="hs-seg" role="radiogroup" aria-labelledby="lbl-historia">
+              <label><input type="radio" name="hs-historia" value="12"><span>1 año</span></label>
+              <label><input type="radio" name="hs-historia" value="24"><span>2 años</span></label>
+              <label><input type="radio" name="hs-historia" value="36"><span>3 años</span></label>
+            </div>
+            <details class="hs-field-foot hs-more">
+              <summary>¿Cómo influye?</summary>
+              <ul>
+                <li><b>36 meses</b>: estimaciones más estables y menos rotación, pero reacciona más lento a un cambio de mercado.</li>
+                <li><b>12 meses</b>: reacciona rápido, pero con pocos datos hay más ruido y la cartera cambia más de un mes a otro.</li>
+                <li>Un ETF sin precios en toda la ventana queda fuera ese mes: con 36 meses, un ETF nuevo tarda tres años en poder entrar.</li>
+              </ul>
+            </details>
+          </div>
+          <div class="hs-field" id="campo-banda">
+            <span class="hs-field-k">Rotación</span>
+            <h3 id="lbl-banda">Banda de no-rebalanceo por riesgo</h3>
+            <p>Si la volatilidad de la cartera vigente está a menos de esta distancia de la nueva cartera, Harry no rebalancea ese mes. 0% rebalancea siempre.</p>
+            <div class="hs-seg" role="radiogroup" aria-labelledby="lbl-banda">
+              <label><input type="radio" name="hs-banda" value="0"><span>0%</span></label>
+              <label><input type="radio" name="hs-banda" value="0.005"><span>0,5%</span></label>
+              <label><input type="radio" name="hs-banda" value="0.01"><span>1%</span></label>
+              <label><input type="radio" name="hs-banda" value="0.015"><span>1,5%</span></label>
+            </div>
+            <details class="hs-field-foot hs-more">
+              <summary>¿Cómo funciona?</summary>
+              <ul>
+                <li>Cada mes Harry calcula la cartera objetivo y mide, con la covarianza del mes, la volatilidad anual de esa cartera y la de la cartera vigente.</li>
+                <li>Si la diferencia es menor que la banda (por ejemplo 1 punto: 7,6% contra 8,3%), se mantienen los pesos del mes anterior y la rotación de ese mes es 0%.</li>
+                <li>Se rebalancea siempre el primer mes, cuando un ETF de la cartera vigente pierde historia, o cuando el mes anterior no tuvo cartera.</li>
+              </ul>
+            </details>
+          </div>
+          <div class="hs-field" id="campo-desde">
+            <span class="hs-field-k">Horizonte</span>
+            <h3><label for="hs-desde">Inicio de la simulación</label></h3>
+            <p>Primer mes con cartera simulada. Corre hasta el último mes con precios cerrados.</p>
+            <select class="dash-select hs-input" id="hs-desde" data-draw="desde" data-source="precios precios_clp"></select>
+            <div class="hs-field-foot"></div>
+          </div>
+        </div>
+        <footer class="hs-nav">
+          <div class="hs-val" data-draw="val-2"></div>
+          <button class="hs-btn" type="button" data-ant="1">← Universo</button>
+          <span class="hs-spacer"></span>
+          <button class="hs-btn hs-primary" type="button" data-sig="3">Continuar: perfiles →</button>
+        </footer>
+      </section>
+
+      <!-- ================= Paso 3 ================= -->
+      <section class="hs-paso hs-noprint" id="paso-3" hidden>
+        <header class="hs-sec-head">
+          <p class="hs-eyebrow">Paso 4 de 5</p>
+          <h2>Ajusta los perfiles de riesgo</h2>
+          <p class="hs-sub">Cada perfil es una cartera modelo del fondo, de menor a mayor riesgo. Al elegir cuántos quieres, cada uno parte con valores sugeridos a partir de la escala de Harry; ajústalos solo si hace falta y simula.</p>
+        </header>
+        <div class="hs-card hs-np" id="numero-perfiles">
+          <div>
+            <h3><label id="lbl-np" for="hs-np">Número de perfiles</label></h3>
+            <p class="hs-note">Del más conservador (perfil 1) al más dinámico.</p>
+          </div>
+          <select class="dash-select hs-input hs-np-sel" id="hs-np" aria-labelledby="lbl-np">
+            <option value="1">1 perfil</option><option value="2">2 perfiles</option><option value="3">3 perfiles</option>
+            <option value="4">4 perfiles</option><option value="5">5 perfiles</option><option value="6">6 perfiles</option>
+          </select>
+        </div>
+        <div class="hs-pfs" id="perfiles" data-draw="perfiles"></div>
+        <details class="hs-more hs-card" id="ayuda-aversion">
+          <summary>¿Qué significa la aversión al riesgo?</summary>
+          <p>La aversión al riesgo (λ) dice cuánto castiga Harry la volatilidad de la cartera frente a su retorno esperado.</p>
+          <ul>
+            <li><b>Mínima varianza</b>: no mira el retorno; arma la cartera de menor volatilidad posible. En la práctica carga caja y renta fija corta.</li>
+            <li><b>Con un número</b>: maximiza retorno esperado − (λ / 2) × varianza, con un retorno esperado de 0,30 × la volatilidad de cada ETF.</li>
+            <li><b>λ alto (6)</b>: el riesgo pesa mucho y la cartera se parece a la de mínima varianza. <b>λ bajo (1)</b>: acepta más volatilidad a cambio de retorno.</li>
+            <li>Los mínimos y máximos de cada perfil se aplican después de optimizar, sobre la grilla del step.</li>
+          </ul>
+        </details>
+        <footer class="hs-nav">
+          <div class="hs-val" data-draw="val-3"></div>
+          <button class="hs-btn" type="button" data-ant="2">← Reglas del fondo</button>
+          <button class="hs-link" type="button" id="hs-reset-perfiles">Restaurar valores sugeridos</button>
+          <span class="hs-spacer"></span>
+          <button class="hs-btn hs-go hs-simular" type="button">Simular fondo</button>
+        </footer>
+      </section>
+
+      <!-- ================= Paso 4 ================= -->
+      <section class="hs-paso" id="paso-4" hidden>
+        <div class="hs-res-top">
+          <header class="hs-sec-head">
+            <p class="hs-eyebrow">Paso 5 de 5 · Resultados</p>
+            <h2>Así le habría ido a tu fondo</h2>
+            <p class="hs-sub hs-lead" data-draw="r-lead" data-source="sim_resumen">—</p>
+          </header>
+        </div>
+        <div class="hs-alert" data-draw="errores"></div>
+
+        <div class="hs-kpis" id="resultados-perfiles" data-draw="kpis" data-source="sim_resumen"></div>
+
+        <div class="hs-card hs-prox" id="cartera-proxima">
+          <div class="hs-card-head"><div>
+            <p class="hs-eyebrow">Próximo mes</p>
+            <h3>Portafolio para <span data-draw="prox-mes">—</span></h3>
+            <p class="hs-note">Lo que Harry invertiría el próximo mes con los precios cerrados hasta <span data-draw="prox-datos">—</span>, frente a la cartera vigente.</p>
+          </div></div>
+          <div class="hs-chips" data-draw="perfil-ver" role="group" aria-label="Perfil a ver"></div>
+          <p class="hs-prox-estado" data-draw="prox-estado"></p>
+          <div class="hs-scroll" data-draw="g-proximo" data-source="sim_proximo mis_carteras"></div>
+        </div>
+
+        <div class="hs-card hs-prox hs-print-only" id="proxima-todos">
+          <div class="hs-card-head"><div>
+            <p class="hs-eyebrow">Próximo mes</p>
+            <h3>Portafolio propuesto por perfil para <span data-draw="prox-mes">—</span></h3>
+            <p class="hs-note">Peso de cada instrumento en cada perfil, con precios cerrados hasta <span data-draw="prox-datos">—</span>.</p>
+          </div></div>
+          <div data-draw="g-prox-todos" data-source="sim_proximo"></div>
+        </div>
+
+        <div class="hs-card" id="grafico-rentabilidad">
+          <div class="hs-card-head"><div><h3>Rentabilidad acumulada</h3><p class="hs-note">Cada cartera rige un mes, se calcula con precios hasta el mes anterior y se mide con el retorno de ese mes.<span class="hs-ref-usd"> Líneas punteadas: SPYM (S&amp;P 500), AGG (bonos) y QQQM (Nasdaq 100) como referencia.</span><span class="hs-ref-clp" hidden> Línea punteada: CFIETFIPSA (IPSA) como referencia.</span></p></div></div>
+          <div class="hs-chart" data-draw="g-rent" data-source="sim_rent"></div>
+        </div>
+
+        <div class="hs-card" id="grafico-vol-ret">
+          <div class="hs-card-head"><div><h3>Riesgo y retorno</h3><p class="hs-note">Volatilidad y retorno anualizados de cada perfil, unidos en orden, frente a las referencias.</p></div></div>
+          <div class="hs-chart" data-draw="g-scatter" data-source="sim_resumen"></div>
+        </div>
+
+        <div class="hs-card" id="grafico-composicion">
+          <div class="hs-card-head"><div><h3>Composición de la cartera</h3><p class="hs-note">Cómo se repartió el perfil elegido mes a mes, por clase de activo y por instrumento.</p></div></div>
+          <div class="hs-chips" data-draw="perfil-ver" role="group" aria-label="Perfil a ver"></div>
+          <div class="hs-subchart" id="grafico-clases">
+            <h4>Por clase de activo</h4>
+            <div class="hs-chart hs-chart-sm" data-draw="g-clases" data-source="sim_clases"></div>
+            <ul class="hs-legend" data-draw="leyenda-clases"></ul>
+          </div>
+          <div class="hs-subchart" id="grafico-pesos">
+            <h4>Por instrumento <span class="hs-note">· la renta fija va abajo, atenuada</span></h4>
+            <div class="hs-chart" data-draw="g-pesos" data-source="sim_pesos"></div>
+            <ul class="hs-legend" data-draw="leyenda-pesos"></ul>
+          </div>
+        </div>
+
+        <div class="hs-card" id="tabla-resultados">
+          <div class="hs-card-head"><div><h3>Métricas por cartera</h3><p class="hs-note">Retorno y volatilidad anualizados; peor caída desde un máximo; rotación: porcentaje de la cartera que cambia en promedio cada mes; meses sin rebalancear: meses en que la banda de no-rebalanceo mantuvo la cartera anterior.</p></div></div>
+          <div class="hs-scroll">
+            <table class="hs-table" data-source="sim_resumen" data-row-key="serie">
+              <thead><tr>
+                <th data-field="serie">Cartera</th><th data-field="ret_anual">Retorno anual</th><th data-field="vol_anual">Volatilidad anual</th>
+                <th data-field="ret_vol">Retorno / volatilidad</th><th data-field="acumulado">Acumulado</th><th data-field="peor_caida">Peor caída</th>
+                <th data-field="rf_promedio">Renta fija promedio</th><th data-field="rotacion">Rotación mensual</th><th data-field="sin_rebalanceo">Meses sin rebalancear</th>
+              </tr></thead>
+              <tbody data-draw="tabla-resumen"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <section class="hs-card hs-ficha" id="ficha">
+          <div class="hs-card-head"><div><h3>Condiciones de la simulación</h3><p class="hs-note">Lo que elegiste en los pasos 1 a 4.</p></div></div>
+          <div data-draw="ficha"></div>
+        </section>
+
+        <p class="hs-foot">Simulación con datos históricos de precios de cierre mensuales. Los resultados pasados no garantizan resultados futuros. Holdo · Harry as a Service.</p>
+        <footer class="hs-nav hs-noprint">
+          <button class="hs-btn" type="button" data-ant="3">← Ajustar perfiles</button>
+          <span class="hs-spacer"></span>
+          <button class="hs-btn" type="button" data-nueva-sim="1">Nueva simulación</button>
+        </footer>
+      </section>
+
+      <div class="hs-loading" id="hs-cargando" hidden role="status" aria-live="polite">
+        <div class="hs-loading-box">
+          <div class="hs-ld-viz" aria-hidden="true">
+            <div class="hs-ld-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <svg class="hs-ld-line" viewBox="0 0 200 100" preserveAspectRatio="none" focusable="false"><path d="M4 86 L30 76 L54 80 L80 60 L104 66 L130 42 L154 48 L178 24 L196 14"/></svg>
+            <span class="hs-ld-cover"></span>
+          </div>
+          <b>Harry está construyendo tus carteras</b>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  </section>
+</div>
+
+<script src="/runtime/d3.min.js"></script>
+<script src="/runtime/dash.js"></script>
+<script src="/runtime/store.js"></script>
+<script>window.HARRY_MOTO_URL = '/moto_harry';</script>
+<script src="motor.js"></script>
+<script src="hs-config.js"></script>
+<script src="hs-wizard.js"></script>
+<script src="hs-resultados.js"></script>
+<script src="hs-clientes.js"></script>
+<script src="hs-mercados.js"></script>
+<script src="hs-agente-clientes.js"></script>
+<script src="hs-adaptados.js"></script>
+<script src="hs-nav.js"></script>
+<script src="/runtime/boot.js"></script>
+</body>
+</html>
