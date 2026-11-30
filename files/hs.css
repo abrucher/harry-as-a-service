@@ -717,3 +717,4 @@ button.hs-home-card:hover .hs-home-cta { color: var(--color-fg); text-decoration
   #cartera-proxima { display: none !important; }
   #proxima-todos { break-before: page; }
 }
+:root { --font-anthropic-serif: var(--font-anthropic-sans); }
