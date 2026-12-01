@@ -104,6 +104,15 @@ window.HS = {
   },
 };
 
+// El motor arma cada mes con los precios hasta el mes anterior. Para que el primer
+// mes de «desde» tenga la ventana completa hacen falta historia + 1 meses previos.
+function preciosParaMotor(datos, desde, historia) {
+  const clave = String(desde || '').slice(0, 7);
+  const i = datos.meses.indexOf(clave);
+  const inicio = i < 0 ? 0 : Math.max(0, i - (Number(historia) || 0) - 1);
+  return { meses: datos.meses.slice(inicio), tickers: datos.tickers, valores: datos.valores.slice(inicio) };
+}
+
 // ---------- la simulación ----------
 dash.calc('sim', {
   title: 'Simulación de Harry',
@@ -117,7 +126,7 @@ dash.calc('sim', {
     const clp = p.moneda === 'CLP';
     const U = window.HS.baseMoneda(p.moneda);
     const get = (k) => (p[k] !== undefined && p[k] !== null ? p[k] : U[k]);
-    const datos = window.HS.matriz(clp ? preciosClp : precios);
+    const datos = preciosParaMotor(window.HS.matriz(clp ? preciosClp : precios), get('desde'), get('historia'));
     const etfs = Array.isArray(p.etfs) ? p.etfs : datos.tickers;
     const n = get('nPerfiles');
     const conf = {
