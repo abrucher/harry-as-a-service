@@ -82,6 +82,9 @@ function agHallazgos(f, base) {
   return h.sort((a, b) => b.prio - a.prio);
 }
 
+AG.agBase = agBase;
+AG.agHallazgos = agHallazgos;
+
 const AG_TIPOS = [['riesgo', 'Más riesgo que su perfil'], ['bajo', 'Menos riesgo que su perfil'], ['moneda', 'Una sola moneda'], ['sin', 'Sin portafolios'], ['aniv', 'Aniversario cercano'], ['crecer', 'Espacio para crecer']];
 const agVer = (f) => ({ label: `Ver ${f.c.nombre}`, cliente: f.id });
 const agUnicos = (lista, k) => { const s = new Set(), out = []; for (const x of lista) { if (s.has(x.id)) continue; s.add(x.id); out.push(x); if (out.length >= k) break; } return out; };
@@ -398,11 +401,10 @@ function agPreguntar(q) {
     try { r = agResponder(t); } catch (e) { r = { texto: ['No pude calcular esa respuesta. Prueba con otra forma de preguntar.'] }; }
     const visual = !!(r.grafico || r.matriz || (r.tabla && r.tabla.rows.length));
     const piezas = [r.grafico ? 'gráfico' : null, r.matriz ? 'matriz' : null, r.tabla && r.tabla.rows.length ? 'tabla' : null].filter(Boolean);
-    const pasos = (r.pasos || []).concat(piezas.length ? [`Armé ${piezas.join(', ')} en el lienzo`] : []);
+    const pasos = (r.pasos || []).concat(piezas.length ? [`Armé ${piezas.join(', ')}`] : []);
     AG.agChat.push({ rol: 'harry', pregunta: t, visual, ...r, pasos });
-    if (visual) AG.agSel = AG.agChat.length - 1;
     AG.agPensando = false; AG.agScroll = true;
-    dash.draw('ag-chat'); dash.draw('ag-lienzo');
+    dash.draw('ag-chat');
   }, 550);
 }
 AG.agPreguntar = agPreguntar;
@@ -419,7 +421,7 @@ document.querySelectorAll('#ag-chat-q').forEach((inp) => inp.addEventListener('k
   ev.preventDefault();
   if (inp.form) inp.form.requestSubmit();
 }));
-document.querySelectorAll('#ag-chat-limpiar').forEach((b) => b.addEventListener('click', () => { AG.agChat = []; AG.agSel = null; dash.draw('ag-chat'); dash.draw('ag-lienzo'); }));
+document.querySelectorAll('#ag-chat-limpiar').forEach((b) => b.addEventListener('click', () => { AG.agChat = []; dash.draw('ag-chat'); const q = document.querySelector('#ag-chat-q'); if (q) q.focus(); }));
 
 // tabla: textos a la izquierda, números a la derecha
 function agTablaEl(t) {
@@ -433,7 +435,7 @@ function agTablaEl(t) {
   sc.appendChild(tb);
   return sc;
 }
-const agCabeza = () => { const h = agEl('div', 'hs-mz-who'); h.append(agEl('span', 'hs-mz-av', 'H'), agEl('b', null, 'Harry')); return h; };
+const agCabeza = () => { const h = agEl('div', 'hs-mz-who'); const av = agEl('span', 'hs-mz-av hs-ag-mini'); av.appendChild(agSvg(AG_SPARK)); h.append(av, agEl('b', null, 'Harry Clientes')); return h; };
 function agAccion(a) {
   if (a.q) agPreguntar(a.q);
   else if (a.cliente && AG.verCliente) AG.verCliente(a.cliente);
@@ -442,97 +444,166 @@ function agAccion(a) {
   else if (a.vista && AG.ir) AG.ir(a.vista);
 }
 
-dash.draw('ag-chat', (el) => {
-  el.replaceChildren();
-  dash.data('clientes'); dash.data('carteras'); dash.data('posiciones');
-  const intro = agEl('div', 'hs-msg is-harry');
-  intro.append(agCabeza(), agEl('p', null, '¿Qué quieres saber de tus clientes? Puedo buscar oportunidades, riesgos y a quién contactar.'));
-  el.appendChild(intro);
-  AG.agChat.forEach((msg, i) => {
-    if (msg.rol === 'yo') { const b = agEl('div', 'hs-msg is-yo'); b.appendChild(agEl('p', null, msg.texto)); el.appendChild(b); return; }
-    const b = agEl('div', 'hs-msg is-harry' + (i === AG.agSel ? ' is-sel' : ''));
-    b.appendChild(agCabeza());
-    if (msg.pasos && msg.pasos.length) { const ul = agEl('ul', 'hs-mz-pasos'); for (const p of msg.pasos) ul.appendChild(agEl('li', null, p)); b.appendChild(ul); }
-    for (const p of msg.texto || []) b.appendChild(agEl('p', null, p));
-    if (msg.acciones && msg.acciones.length) {
-      const fila = agEl('div', 'hs-mz-acc');
-      for (const a of msg.acciones) { const bt = agEl('button', 'hs-btn hs-small', a.label); bt.type = 'button'; bt.onclick = () => agAccion(a); fila.appendChild(bt); }
-      b.appendChild(fila);
-    }
-    if (msg.visual) {
-      const v = agEl('button', 'hs-link hs-mz-ver', i === AG.agSel ? 'En el lienzo' : 'Ver en el lienzo →'); v.type = 'button';
-      v.disabled = i === AG.agSel;
-      v.onclick = () => { AG.agSel = i; dash.draw('ag-chat'); dash.draw('ag-lienzo'); };
-      b.appendChild(v);
-    }
-    el.appendChild(b);
-  });
-  if (AG.agPensando) {
-    const b = agEl('div', 'hs-msg is-harry is-pensando');
-    b.appendChild(agCabeza());
-    const p = agEl('p', 'hs-mz-think'); p.append('Analizando clientes', agEl('span', 'hs-dots')); b.appendChild(p);
-    el.appendChild(b);
+const AG_SPARK = '<svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
+const agSvg = (html) => { const s = agEl('span'); s.innerHTML = html; return s.firstChild; };
+
+// resultado de una acción, dentro de la conversación
+function agResultado(m, pend) {
+  const box = agEl('div', 'hs-ag-res');
+  const U = AG.ui || {};
+  if (m.grafico && U.barras) {
+    const b = agEl('div', 'hs-ag-res-b'); b.appendChild(agEl('h4', null, m.grafico.titulo));
+    const c = agEl('div', 'hs-msg-chart'); b.appendChild(c); box.appendChild(b);
+    pend.push(() => { if (m.grafico.tipo === 'linea' && U.linea) U.linea(c, m.grafico, 220); else U.barras(c, m.grafico); });
   }
-  if (AG.agScroll) { AG.agScroll = false; el.scrollTop = el.scrollHeight; }
-});
+  if (m.matriz && U.matriz) { const b = agEl('div', 'hs-ag-res-b'); b.appendChild(agEl('h4', null, 'Matriz de correlación')); box.appendChild(b); pend.push(() => U.matriz(b, m.matriz)); }
+  if (m.tabla && m.tabla.rows.length) { const b = agEl('div', 'hs-ag-res-b'); b.appendChild(agEl('h4', null, 'Detalle')); b.appendChild(agTablaEl(m.tabla)); box.appendChild(b); }
+  return box;
+}
 
-const AG_EJEMPLOS = ['¿Qué oportunidades ves en mis clientes?', '¿A quién debería contactar este mes?', 'Rentabilidad por cliente', 'Exposición por clase de activo', 'Compara a los asesores', '¿Quién tiene SPYM?'];
+const AG_ACCIONES = [
+  ['Detectar oportunidades', '¿Qué oportunidades ves en mis clientes?'],
+  ['Priorizar a quién contactar este mes', '¿A quién debería contactar este mes?'],
+  ['Revisar idoneidad de perfiles', 'Clientes con portafolios fuera de su perfil'],
+  ['Comparar rentabilidad por cliente', 'Rentabilidad por cliente'],
+  ['Ver exposición por clase de activo', 'Exposición por clase de activo'],
+  ['Comparar asesores', 'Compara a los asesores'],
+];
 
-dash.draw('ag-lienzo', (el) => {
-  el.replaceChildren();
-  const m = AG.agSel != null ? AG.agChat[AG.agSel] : null;
-  if (!m) {
-    const base = agBase();
-    const v = agEl('div', 'hs-card hs-mz-empty hs-ag-hall');
-    v.append(agEl('h2', null, 'Lo que Harry ve en tus clientes'));
-    if (!base) { v.appendChild(agEl('p', 'hs-note', 'Cargando…')); el.appendChild(v); return; }
+// pantalla inicial del agente: lo que ve ahora y acciones sugeridas
+function agInicio(el) {
+  const intro = agEl('div', 'hs-ag-intro');
+  intro.append(agEl('h3', null, '¿En qué te ayudo con tus clientes?'), agEl('p', 'hs-note', 'Analizo tu base de clientes, detecto riesgos y oportunidades y te sugiero a quién contactar.'));
+  el.appendChild(intro);
+  const base = agBase();
+  if (base) {
     const all = base.flatMap((f) => agHallazgos(f, base).map((h) => ({ f, ...h })));
     const cnt = (t) => new Set(all.filter((x) => x.tipo === t).map((x) => x.f.id)).size;
     const orden = base.slice().sort((a, b) => b.eq - a.eq), tot = d3.sum(base, (f) => f.eq);
     const prox = base.filter((f) => f.aniv != null && f.aniv <= 1 && f.antig + f.aniv >= 12).length;
     const fuera = new Set(all.filter((x) => x.tipo === 'riesgo' || x.tipo === 'bajo').map((x) => x.f.id)).size;
     const cards = [
-      [String(fuera), `${fuera === 1 ? 'cliente tiene' : 'clientes tienen'} portafolios fuera de su perfil`, 'Clientes con portafolios fuera de su perfil'],
-      [String(cnt('moneda')), `${cnt('moneda') === 1 ? 'cliente invierte' : 'clientes invierten'} en una sola moneda`, 'Clientes que invierten en una sola moneda'],
-      [tot ? agP0(orden[0].eq / tot) : '—', `del patrimonio está en ${orden[0] ? orden[0].c.nombre : '—'}`, '¿Qué tan concentrado está el patrimonio?'],
-      [String(prox), `${prox === 1 ? 'cliente cumple' : 'clientes cumplen'} aniversario este mes o el próximo`, '¿A quién debería contactar este mes?'],
+      [String(fuera), `${fuera === 1 ? 'cliente' : 'clientes'} fuera de perfil`, 'Clientes con portafolios fuera de su perfil'],
+      [String(cnt('moneda')), `${cnt('moneda') === 1 ? 'cliente' : 'clientes'} en una sola moneda`, 'Clientes que invierten en una sola moneda'],
+      [tot ? agP0(orden[0].eq / tot) : '—', `del AUM en ${orden[0] ? orden[0].c.nombre : '—'}`, '¿Qué tan concentrado está el patrimonio?'],
+      [String(prox), `${prox === 1 ? 'aniversario' : 'aniversarios'} este mes o el próximo`, '¿A quién debería contactar este mes?'],
     ];
-    const g = agEl('div', 'hs-mz-ej hs-ag-cards');
+    el.appendChild(agEl('p', 'hs-ag-label', 'Lo que Harry ve ahora'));
+    const g = agEl('div', 'hs-ag-insights');
     for (const [num, txt, q] of cards) {
-      const b = agEl('button', 'hs-mz-ej-i'); b.type = 'button';
-      b.append(agEl('span', 'hs-ag-n', num), agEl('span', null, txt));
+      const b = agEl('button', 'hs-ag-ins'); b.type = 'button';
+      b.append(agEl('b', null, num), agEl('span', null, txt));
       b.onclick = () => agPreguntar(q);
       g.appendChild(b);
     }
-    v.appendChild(g);
-    const ch = agEl('div', 'hs-mz-prev-l');
-    for (const q of AG_EJEMPLOS) { const b = agEl('button', 'hs-chip', q); b.type = 'button'; b.onclick = () => agPreguntar(q); ch.appendChild(b); }
-    v.appendChild(ch);
-    el.appendChild(v);
-    return;
+    el.appendChild(g);
   }
-  const card = agEl('article', 'hs-card hs-mz-res');
-  const head = agEl('div', 'hs-mz-res-head');
-  const volver = agEl('button', 'hs-link', '← Hallazgos'); volver.type = 'button';
-  volver.style.alignSelf = 'flex-start';
-  volver.onclick = () => { AG.agSel = null; dash.draw('ag-chat'); dash.draw('ag-lienzo'); };
-  head.append(volver, agEl('h2', null, m.pregunta || ''));
-  card.appendChild(head);
-  for (const p of m.texto || []) card.appendChild(agEl('p', 'hs-mz-txt', p));
-  const U = AG.ui || {};
-  if (m.grafico && U.barras) {
-    const g = agEl('div', 'hs-mz-graf');
-    g.appendChild(agEl('h3', null, m.grafico.titulo));
-    const box = agEl('div', 'hs-msg-chart');
-    g.appendChild(box); card.appendChild(g);
-    if (m.grafico.tipo === 'linea' && U.linea) U.linea(box, m.grafico, 280); else U.barras(box, m.grafico);
+  el.appendChild(agEl('p', 'hs-ag-label', 'Acciones sugeridas'));
+  const acc = agEl('div', 'hs-ag-acciones');
+  for (const [label, q] of AG_ACCIONES) {
+    const b = agEl('button', 'hs-ag-accion'); b.type = 'button';
+    const ico = agEl('span', 'hs-ag-accion-ico'); ico.appendChild(agSvg(AG_SPARK));
+    const go = agSvg('<svg class="hs-ico hs-ag-accion-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>');
+    b.append(ico, agEl('span', null, label), go);
+    b.onclick = () => agPreguntar(q);
+    acc.appendChild(b);
   }
-  if (m.matriz && U.matriz) { const g = agEl('div', 'hs-mz-graf'); g.appendChild(agEl('h3', null, 'Matriz de correlación')); card.appendChild(g); U.matriz(g, m.matriz); }
-  if (m.tabla && m.tabla.rows.length) { const g = agEl('div', 'hs-mz-graf'); g.appendChild(agEl('h3', null, 'Detalle')); g.appendChild(agTablaEl(m.tabla)); card.appendChild(g); }
-  if (m.acciones && m.acciones.length) {
-    const fila = agEl('div', 'hs-mz-acc');
-    for (const a of m.acciones) { const bt = agEl('button', 'hs-btn hs-small', a.label); bt.type = 'button'; bt.onclick = () => agAccion(a); fila.appendChild(bt); }
-    card.appendChild(fila);
+  el.appendChild(acc);
+}
+
+dash.draw('ag-chat', (el) => {
+  el.replaceChildren();
+  dash.data('clientes'); dash.data('carteras'); dash.data('posiciones');
+  const pend = [];
+  if (!AG.agChat.length && !AG.agPensando) agInicio(el);
+  AG.agChat.forEach((msg) => {
+    if (msg.rol === 'yo') { const b = agEl('div', 'hs-msg is-yo'); b.appendChild(agEl('p', null, msg.texto)); el.appendChild(b); return; }
+    const b = agEl('div', 'hs-msg is-harry');
+    b.appendChild(agCabeza());
+    if (msg.pasos && msg.pasos.length) { const ul = agEl('ul', 'hs-mz-pasos'); for (const p of msg.pasos) ul.appendChild(agEl('li', null, p)); b.appendChild(ul); }
+    for (const p of msg.texto || []) b.appendChild(agEl('p', null, p));
+    if (msg.visual) b.appendChild(agResultado(msg, pend));
+    if (msg.acciones && msg.acciones.length) {
+      const fila = agEl('div', 'hs-mz-acc');
+      for (const a of msg.acciones) { const bt = agEl('button', 'hs-btn hs-small', a.label); bt.type = 'button'; bt.onclick = () => agAccion(a); fila.appendChild(bt); }
+      b.appendChild(fila);
+    }
+    el.appendChild(b);
+  });
+  if (AG.agPensando) {
+    const b = agEl('div', 'hs-msg is-harry is-pensando');
+    b.appendChild(agCabeza());
+    const p = agEl('p', 'hs-mz-think'); p.append('Analizando tu base de clientes', agEl('span', 'hs-dots')); b.appendChild(p);
+    el.appendChild(b);
   }
-  el.appendChild(card);
+  if (el.offsetParent) pend.forEach((f) => { try { f(); } catch (e) { console.error('ag-chat', e); } });
+  if (AG.agScroll) { AG.agScroll = false; el.scrollTop = el.scrollHeight; }
+});
+
+// alertas: hallazgos que requieren acción (fuera de perfil, sin portafolios, una sola moneda)
+const agAlertas = (base) => base.flatMap((f) => agHallazgos(f, base).filter((h) => h.prio >= 2).map((h) => `${f.c.nombre}: ${h.txt}`));
+dash.draw('home-alertas', (el) => {
+  const base = agBase();
+  const btn = el.closest('.hs-res-i');
+  if (!base) { el.textContent = '—'; return; }
+  const al = agAlertas(base);
+  el.textContent = String(al.length);
+  if (btn) {
+    btn.classList.toggle('is-on', al.length > 0);
+    btn.title = al.length ? `Ver en Clientes:\n${al.join('\n')}` : 'Sin alertas';
+  }
+});
+
+// resumen de la base de clientes: cada dato abre el agente con una acción
+const AG_ICO = {
+  cli: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>',
+  aum: '<path d="M4 20h16"/><path d="M6 16V10"/><path d="M10 16V6"/><path d="M14 16v-4"/><path d="M18 16V8"/>',
+  rent: '<path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/>',
+  alerta: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+};
+dash.draw('cli-resumen', (el) => {
+  el.replaceChildren();
+  const base = agBase();
+  const tot = base ? d3.sum(base, (f) => f.eq) : null;
+  const w = base ? d3.sum(base, (f) => (f.rent != null ? f.eq : 0)) : 0;
+  const rent = base && w ? d3.sum(base, (f) => (f.rent != null ? f.rent * f.eq : 0)) / w : null;
+  const al = base ? agAlertas(base) : null;
+  const items = [
+    ['cli', base ? String(base.length) : '—', 'Clientes', 'Ranking de clientes por patrimonio'],
+    ['aum', tot != null ? agUsd(tot) : '—', 'AUM (USD eq.)', '¿Qué tan concentrado está el patrimonio?'],
+    ['rent', rent != null ? agSigno(rent) : '—', 'Rentabilidad 12 meses', 'Rentabilidad por cliente'],
+    ['alerta', al ? String(al.length) : '—', 'Alertas', '¿Qué oportunidades ves en mis clientes?'],
+  ];
+  for (const [ico, num, label, q] of items) {
+    const b = agEl('button', 'hs-res-i' + (ico === 'alerta' ? ' hs-res-alerta' + (al && al.length ? ' is-on' : '') : '')); b.type = 'button';
+    b.title = ico === 'alerta' && al && al.length ? `Harry Clientes:\n${al.join('\n')}` : `Preguntar a Harry Clientes: ${q}`;
+    const i = agEl('span', 'hs-res-ico'); i.setAttribute('aria-hidden', 'true');
+    i.appendChild(agSvg(`<svg viewBox="0 0 24 24" focusable="false">${AG_ICO[ico]}</svg>`));
+    const t = agEl('span', 'hs-res-t'); t.append(agEl('b', null, num), agEl('span', null, label));
+    b.append(i, t, agSvg('<svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>'));
+    b.onclick = () => AG.abrirClientes(q);
+    el.appendChild(b);
+  }
+});
+
+// panel del agente: se abre desde el botón flotante o desde el resumen
+function agPanel(abrir) {
+  const p = document.querySelector('#ag-panel'), fab = document.querySelector('#ag-fab');
+  if (!p) return;
+  p.hidden = !abrir;
+  if (fab) fab.setAttribute('aria-expanded', String(abrir));
+  document.querySelectorAll('#clientes').forEach((s) => s.classList.toggle('is-agente', abrir));
+  if (abrir) {
+    AG.agScroll = AG.agChat.length > 0;
+    dash.draw('ag-chat');
+    requestAnimationFrame(() => { const q = document.querySelector('#ag-chat-q'); if (q) q.focus(); });
+  } else if (fab) fab.focus();
+}
+AG.abrirClientes = (q) => { agPanel(true); if (q) agPreguntar(q); };
+document.querySelectorAll('#ag-fab').forEach((b) => b.addEventListener('click', () => agPanel(true)));
+document.querySelectorAll('#ag-cerrar').forEach((b) => b.addEventListener('click', () => agPanel(false)));
+document.addEventListener('keydown', (e) => {
+  const p = document.querySelector('#ag-panel');
+  const sec = p && p.closest('.hs-vista');
+  if (e.key === 'Escape' && p && !p.hidden && sec && !sec.hidden) agPanel(false);
 });

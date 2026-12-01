@@ -94,15 +94,20 @@ CZ.verCliente = czVer;
 // ---------- lista de clientes ----------
 dash.draw('clientes-lista', (el) => {
   el.replaceChildren();
-  const cl = czRows('clientes'), ca = czRows('carteras'), tot = czRows('cli_totales');
-  if (!cl || !ca || !tot) { czEstado(el, ['clientes', 'carteras']); return; }
+  const cl = czRows('clientes'), ca = czRows('carteras');
+  if (!cl || !ca) { czEstado(el, ['clientes', 'carteras']); return; }
   if (!cl.length) { el.appendChild(czEl('p', 'hs-note', 'Aún no hay clientes.')); return; }
+  const base = CZ.agBase ? CZ.agBase() : null;
+  const info = new Map((base || []).map((f) => [f.id, f]));
+  const pct = new Intl.NumberFormat('es-CL', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const head = czEl('div', 'hs-cli-row hs-cli-headrow');
-  for (const t of ['Cliente', 'Perfil de riesgo', 'Portafolios', 'Invertido', '']) head.appendChild(czEl('span', null, t));
+  ['Cliente', 'Perfil de riesgo', 'Portafolios', 'AUM', 'Rent. 12 meses', 'Alertas', ''].forEach((x, i) => head.appendChild(czEl('span', i === 3 || i === 4 ? 'hs-r' : null, x)));
   const ul = czEl('ul', 'hs-cli-list');
   for (const c of cl.slice().sort((a, b) => String(a.cliente_id).localeCompare(String(b.cliente_id)))) {
     const id = String(c.cliente_id);
+    const f = info.get(id);
     const li = czEl('li', 'hs-cli-row');
+    li.dataset.q = `${c.nombre} ${c.tipo || ''} ${c.perfil || ''} ${c.asesor || ''}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const quien = czEl('div', 'hs-cli-who');
     const tx = czEl('div', 'hs-cli-who-t');
     tx.append(czMarca(czEl('b', null, c.nombre), 'clientes', 'nombre', `cliente_id=${czWhere(id)}`), czEl('span', 'hs-note', c.tipo || ''));
@@ -114,20 +119,40 @@ dash.draw('clientes-lista', (el) => {
       ch.style.setProperty('--pf', czColorPerfil(String(p.portafolio).split(' ')[1]));
       ports.appendChild(ch);
     }
-    const inv = czEl('div', 'hs-cli-inv');
-    const invR = czRows('cli_invertido');
-    const t = invR ? invR.find((r) => r.cliente_id === id) : null;
-    if (t && t.usd > 0) inv.appendChild(czMarca(czEl('span', null, czCorto(t.usd, 'USD')), 'cli_invertido', 'usd', `cliente_id=${czWhere(id)}`));
-    if (t && t.clp > 0) inv.appendChild(czMarca(czEl('span', null, czCorto(t.clp, 'CLP')), 'cli_invertido', 'clp', `cliente_id=${czWhere(id)}`));
-    if (!(t && (t.usd > 0 || t.clp > 0))) inv.appendChild(czEl('span', 'hs-note', invR ? 'Sin carteras' : '…'));
+    const aum = czEl('div', 'hs-cli-inv hs-r');
+    if (f && f.usd > 0) aum.appendChild(czEl('span', null, czCorto(f.usd, 'USD')));
+    if (f && f.clp > 0) aum.appendChild(czEl('span', null, czCorto(f.clp, 'CLP')));
+    if (!(f && (f.usd > 0 || f.clp > 0))) aum.appendChild(czEl('span', 'hs-note', f ? 'Sin portafolios' : '…'));
+    const rent = czEl('div', 'hs-cli-rent hs-r');
+    if (f && f.rent != null) rent.appendChild(czEl('span', f.rent < 0 ? 'is-neg' : null, pct.format(f.rent))); else rent.appendChild(czEl('span', 'hs-note', '—'));
+    const al = czEl('div', 'hs-cli-al');
+    const hs = f && CZ.agHallazgos ? CZ.agHallazgos(f, base).filter((x) => x.prio >= 2) : [];
+    if (hs.length) {
+      const bd = czEl('span', 'hs-al-badge', String(hs.length));
+      bd.title = hs.map((x) => x.txt).join('\n');
+      bd.setAttribute('aria-label', `${hs.length} ${hs.length === 1 ? 'alerta' : 'alertas'}: ${hs.map((x) => x.txt).join('; ')}`);
+      al.appendChild(bd);
+    } else al.appendChild(czEl('span', 'hs-note', f ? 'Sin alertas' : '…'));
     const btn = czEl('button', 'hs-btn hs-small', 'Ver perfil'); btn.type = 'button';
     btn.setAttribute('aria-label', `Ver perfil de ${c.nombre}`);
     btn.onclick = () => czVer(id);
-    li.append(quien, perfil, ports, inv, btn);
+    li.append(quien, perfil, ports, aum, rent, al, btn);
     ul.appendChild(li);
   }
-  el.append(head, ul);
+  const vacio = czEl('p', 'hs-note hs-cli-nada', 'Ningún cliente coincide con la búsqueda.'); vacio.hidden = true;
+  el.append(head, ul, vacio);
+  czFiltrar();
 });
+
+// búsqueda en la base de clientes
+function czFiltrar() {
+  const inp = document.querySelector('#cli-buscar');
+  const q = inp ? inp.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim() : '';
+  let n = 0;
+  document.querySelectorAll('#lista-clientes .hs-cli-list > li').forEach((li) => { const ok = !q || li.dataset.q.includes(q); li.hidden = !ok; if (ok) n++; });
+  document.querySelectorAll('#lista-clientes .hs-cli-nada').forEach((p) => { p.hidden = n > 0; });
+}
+document.querySelectorAll('#cli-buscar').forEach((i) => i.addEventListener('input', czFiltrar));
 
 // ---------- detalle del cliente ----------
 const czCliente = () => { const cl = czRows('clientes'); return cl ? cl.find((c) => String(c.cliente_id) === String(CZ.clienteSel)) : null; };
@@ -297,7 +322,7 @@ function czGrafSerie(box, c, serie, sel, alElegir) {
   const s = serie.find((d) => d.mes === sel);
   if (s) {
     const tx = Math.min(Math.max(x(s.mes) + x.bandwidth() / 2, 60), W - 60);
-    svg.append('text').attr('x', tx).attr('y', Math.max(12, y(s.total) - 6)).attr('text-anchor', 'middle').style('font-weight', 600).text(czMonto(s.total, c.moneda));
+    svg.append('text').attr('x', tx).attr('y', Math.max(12, y(s.total) - 6)).attr('text-anchor', 'middle').style('font-weight', 500).text(czMonto(s.total, c.moneda));
   }
 }
 
@@ -543,6 +568,10 @@ dash.draw('saludo', (el) => {
   const h = new Date().getHours();
   el.textContent = h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
 });
+dash.draw('fecha-hoy', (el) => {
+  const f = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  el.textContent = f.charAt(0).toUpperCase() + f.slice(1);
+});
 dash.draw('home-cli', (el) => { const r = czRows('clientes'); el.textContent = r ? String(r.length) : '—'; });
 dash.draw('home-port', (el) => { const r = czRows('carteras'); el.textContent = r ? String(r.length) : '—'; });
 dash.draw('home-recientes', (el) => {
@@ -551,9 +580,8 @@ dash.draw('home-recientes', (el) => {
   if (!g) { czEstado(el, ['guardadas']); return; }
   const filas = g.slice().sort((a, b) => String(b.guardada || '').localeCompare(String(a.guardada || ''))).slice(0, 4);
   if (!filas.length) {
-    const p = czEl('div', 'hs-empty');
-    p.append(czEl('b', null, 'Aún no tienes simulaciones guardadas'), czEl('span', 'hs-note', 'Crea una con «Nueva simulación» y guárdala desde sus resultados.'));
-    el.appendChild(p); return;
+    el.appendChild(CZ.vacio({ icono: 'simulacion', titulo: 'Aún no tienes simulaciones guardadas', texto: 'Crea una y guárdala desde sus resultados para verla aquí.', boton: { texto: 'Nueva simulación', accion: () => CZ.nueva() } }));
+    return;
   }
   const ul = czEl('ul', 'hs-mini-list');
   for (const f of filas) {

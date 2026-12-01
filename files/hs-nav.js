@@ -3,7 +3,7 @@ const NV = window.HS;
 const nvAll = (sel) => document.querySelectorAll(sel);
 const NV_VISTAS = ['inicio', 'portafolios', 'simulador', 'clientes', 'cliente', 'mercados'];
 const NV_MENU = { simulador: 'portafolios', cliente: 'clientes' };
-const NV_DIBUJOS = { inicio: ['saludo', 'home-n', 'home-cli', 'home-port', 'home-recientes', 'home-clientes'], portafolios: ['adaptados', 'guardadas', 'estrategias'], clientes: ['clientes-lista', 'ag-chat', 'ag-lienzo'], cliente: ['cli-bc', 'cli-head', 'cli-kpis', 'cli-carteras', 'cli-ports'], mercados: ['chat', 'mz-lienzo'] };
+const NV_DIBUJOS = { inicio: ['fecha-hoy', 'saludo', 'home-alertas', 'home-n', 'home-cli', 'home-port', 'home-recientes', 'home-clientes'], portafolios: ['adaptados', 'guardadas', 'estrategias'], clientes: ['cli-resumen', 'clientes-lista', 'ag-chat'], cliente: ['cli-bc', 'cli-head', 'cli-kpis', 'cli-carteras', 'cli-ports'], mercados: ['mz-corte', 'mz-resumen', 'mz-graf-ref', 'mz-graf-mes', 'mz-graf-top', 'chat'] };
 NV.vista = 'inicio';
 NV.simNombre = NV.simNombre || null;
 
@@ -16,6 +16,10 @@ NV.cerrarGuardar = nvCerrarGuardar;
 function nvIr(v, opts = {}) {
   if (!NV_VISTAS.includes(v)) v = 'inicio';
   NV.vista = v;
+  // cada sección queda en el historial: atrás y adelante del navegador funcionan y el link se puede compartir
+  if (opts.hist !== false && location.hash !== '#' + v) {
+    try { history[opts.reemplazar ? 'replaceState' : 'pushState']({ vista: v }, '', '#' + v); } catch { /* sin historial */ }
+  }
   nvAll('.hs-vista').forEach((s) => { s.hidden = s.id !== v; });
   nvAll('.hs-menu [data-vista]').forEach((b) => {
     const on = b.dataset.vista === (NV_MENU[v] || v);
@@ -80,5 +84,28 @@ dash.draw('home-n', (el) => {
 
 // al abrir se parte en inicio (o en portafolios si el enlace lo trae): una simulación sin terminar no se recupera
 let nvHash = '';
-try { nvHash = String(location.hash || '').replace(/^#/, ''); } catch { nvHash = ''; }
-nvIr(['portafolios', 'clientes', 'mercados'].includes(nvHash) ? nvHash : 'inicio', { scroll: false });
+nvHash = NV.hashInicial || '';
+nvIr(['portafolios', 'clientes', 'mercados'].includes(nvHash) ? nvHash : 'inicio', { scroll: false, reemplazar: true });
+
+// atrás / adelante: el simulador y la ficha de cliente necesitan su contexto; sin él se vuelve a su sección
+window.addEventListener('popstate', () => {
+  let v = String(location.hash || '').replace(/^#/, '');
+  if (/^paso-\d+$/.test(v)) v = 'simulador'; // el simulador marca su paso en el link
+  if (v === 'cliente' && !NV.clienteSel) v = 'clientes';
+  if (v === 'simulador' && !NV.draft) v = 'portafolios';
+  if (v !== NV.vista) nvIr(v, { hist: false });
+});
+
+function nvCerrarCuenta() {
+  nvAll('#hs-pop-cuenta').forEach((p) => { p.hidden = true; });
+  nvAll('#hs-abrir-cuenta').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+}
+nvAll('#hs-abrir-cuenta').forEach((b) => b.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const pop = document.querySelector('#hs-pop-cuenta');
+  if (!pop) return;
+  pop.hidden = !pop.hidden;
+  b.setAttribute('aria-expanded', String(!pop.hidden));
+}));
+document.addEventListener('click', (e) => { if (!e.target.closest('#hs-pop-cuenta, #hs-abrir-cuenta')) nvCerrarCuenta(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') nvCerrarCuenta(); });

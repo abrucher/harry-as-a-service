@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harry as a Service · Holdo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap">
 <link rel="stylesheet" href="/runtime/theme.css">
 <link rel="stylesheet" href="hs.css">
 </head>
@@ -25,7 +28,7 @@
       <button class="hs-menu-i" type="button" data-vista="inicio">Inicio</button>
       <button class="hs-menu-i" type="button" data-vista="portafolios">Portafolios</button>
       <button class="hs-menu-i" type="button" data-vista="clientes">Clientes</button>
-      <button class="hs-menu-i" type="button" data-vista="mercados">Inteligencia de mercados</button>
+      <button class="hs-menu-i" type="button" data-vista="mercados">Mercados</button>
     </nav>
     <span class="hs-spacer"></span>
     <div class="hs-top-actions">
@@ -43,52 +46,82 @@
         <p class="hs-save-msg is-err" id="hs-guardado-err" hidden>No se pudo guardar la simulación. Vuelve a intentarlo.</p>
       </div>
     </div>
+    <div class="hs-top-tools">
+      <div class="hs-top-actions">
+        <button class="hs-account" type="button" id="hs-abrir-cuenta" aria-expanded="false" aria-controls="hs-pop-cuenta" aria-label="Tu cuenta"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></button>
+        <div class="hs-pop hs-pop-cuenta" id="hs-pop-cuenta" hidden>
+          <div class="hs-pop-who"><span class="hs-account is-lg" aria-hidden="true"><svg class="hs-ico" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span><div><b>Cuenta local</b><span class="hs-note">Tus simulaciones y portafolios se guardan en este navegador.</span></div></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ================= Inicio ================= -->
   <section class="hs-vista" id="inicio">
-    <div class="hs-hero2">
-      <svg class="hs-hero2-deco" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path class="hs-hero2-area" d="M0 172 L60 150 L120 160 L180 122 L240 132 L300 96 L360 106 L420 68 L480 78 L540 40 L600 26 L600 200 L0 200 Z"/>
-        <path class="hs-hero2-line" d="M0 172 L60 150 L120 160 L180 122 L240 132 L300 96 L360 106 L420 68 L480 78 L540 40 L600 26"/>
-      </svg>
-      <div class="hs-hero2-txt">
+    <header class="hs-vhead hs-vhead-row">
+      <div>
+        <p class="hs-eyebrow" data-draw="fecha-hoy">—</p>
         <h1 data-draw="saludo">—</h1>
-        <p class="hs-hero2-sub">Simula estrategias con Harry, asígnalas a tus clientes y sigue el mercado desde un solo lugar.</p>
+        <p class="hs-sub">Simula estrategias con Harry, asígnalas a tus clientes y sigue el mercado desde un solo lugar.</p>
       </div>
-      <div class="hs-hero2-stats">
-        <div class="hs-stat"><b data-draw="home-n" data-source="guardadas">—</b><span>Simulaciones guardadas</span></div>
-        <div class="hs-stat"><b data-draw="home-cli" data-source="clientes">—</b><span>Clientes</span></div>
-        <div class="hs-stat"><b data-draw="home-port" data-source="carteras">—</b><span>Portafolios asignados</span></div>
+      <div class="hs-actions">
+        <button class="hs-btn" type="button" id="home-harry"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Preguntar a Harry</button>
+        <button class="hs-btn hs-go" type="button" data-nueva-sim="1"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Nueva simulación</button>
       </div>
+    </header>
+
+    <div class="hs-resumen" aria-label="Resumen">
+      <button class="hs-res-i" type="button" data-vista="portafolios" title="Ver portafolios">
+        <span class="hs-res-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z"/><path d="M14 2.5A7.5 7.5 0 0 1 21.5 10H14z"/></svg></span>
+        <span class="hs-res-t"><b data-draw="home-n" data-source="guardadas">—</b><span>Simulaciones guardadas</span></span>
+        <svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="hs-res-i" type="button" data-vista="clientes" title="Ver clientes">
+        <span class="hs-res-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg></span>
+        <span class="hs-res-t"><b data-draw="home-cli" data-source="clientes">—</b><span>Clientes</span></span>
+        <svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="hs-res-i" type="button" data-vista="portafolios" title="Ver estrategias">
+        <span class="hs-res-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg></span>
+        <span class="hs-res-t"><b data-draw="home-port" data-source="carteras">—</b><span>Portafolios asignados</span></span>
+        <svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="hs-res-i hs-res-alerta" type="button" data-vista="clientes" title="Ver alertas en Clientes">
+        <span class="hs-res-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
+        <span class="hs-res-t"><b data-draw="home-alertas" data-source="clientes carteras posiciones">—</b><span>Alertas</span></span>
+        <svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </div>
 
-    <div class="hs-home">
-      <button class="hs-home-card hs-tone-1" type="button" data-vista="portafolios" id="caja-portafolios">
-        <span class="hs-home-band"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z"/><path d="M14 2.5A7.5 7.5 0 0 1 21.5 10H14z"/></svg></span></span>
-        <span class="hs-home-body">
-          <span class="hs-home-t">Portafolios</span>
-          <span class="hs-home-d">Simula estrategias con Harry, revisa las simulaciones que guardaste y crea nuevas.</span>
-          <span class="hs-home-cta">Entrar →</span>
-        </span>
+    <section class="hs-agentes" aria-labelledby="agentes-t">
+      <div class="hs-agentes-head">
+        <h2 id="agentes-t">Tus agentes</h2>
+        <p class="hs-sub">Cada agente de Harry se especializa en una parte de tu trabajo: portafolios, clientes y mercado.</p>
+      </div>
+      <div class="hs-home">
+      <button class="hs-home-card hs-agente" type="button" data-vista="portafolios" id="caja-portafolios">
+        <span class="hs-agente-top"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z"/><path d="M14 2.5A7.5 7.5 0 0 1 21.5 10H14z"/></svg></span></span>
+        <span class="hs-agente-k"><i aria-hidden="true"></i>Harry Portafolios</span>
+        <span class="hs-home-t">Arma y simula portafolios</span>
+        <span class="hs-home-d">Con tus reglas y perfiles de riesgo, en cinco pasos.</span>
+        <span class="hs-home-cta">Abrir agente<svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </button>
-      <button class="hs-home-card hs-tone-2" type="button" data-vista="clientes" id="caja-clientes">
-        <span class="hs-home-band"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg></span></span>
-        <span class="hs-home-body">
-          <span class="hs-home-t">Clientes</span>
-          <span class="hs-home-d">Revisa el perfil de cada cliente y en qué está invertido. Pronto podrás asignarles estrategias simuladas.</span>
-          <span class="hs-home-cta">Entrar →</span>
-        </span>
+      <button class="hs-home-card hs-agente" type="button" data-vista="clientes" id="caja-clientes">
+        <span class="hs-agente-top"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg></span></span>
+        <span class="hs-agente-k"><i aria-hidden="true"></i>Harry Clientes</span>
+        <span class="hs-home-t">Conoce a tus clientes</span>
+        <span class="hs-home-d">Oportunidades y riesgos en la cartera de cada cliente.</span>
+        <span class="hs-home-cta">Abrir agente<svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </button>
-      <button class="hs-home-card hs-tone-3" type="button" data-vista="mercados" id="caja-inteligencia">
-        <span class="hs-home-band"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg></span></span>
-        <span class="hs-home-body">
-          <span class="hs-home-t">Inteligencia de mercados</span>
-          <span class="hs-home-d">Pregunta por precios, rentabilidades, volatilidades y correlaciones, o por tus clientes, y recibe gráficos y tablas.</span>
-          <span class="hs-home-cta">Entrar →</span>
-        </span>
+      <button class="hs-home-card hs-agente" type="button" data-vista="mercados" id="caja-inteligencia">
+        <span class="hs-agente-top"><span class="hs-home-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/><path d="M15 6h5v5"/></svg></span></span>
+        <span class="hs-agente-k"><i aria-hidden="true"></i>Harry Mercados</span>
+        <span class="hs-home-t">Analiza el mercado</span>
+        <span class="hs-home-d">Precios, volatilidades y correlaciones, con gráficos al instante.</span>
+        <span class="hs-home-cta">Abrir agente<svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </button>
-    </div>
+      </div>
+    </section>
 
     <div class="hs-home2">
       <div class="hs-card" id="recientes">
@@ -105,29 +138,43 @@
   <!-- ================= Clientes (datos de ejemplo) ================= -->
   <section class="hs-vista" id="clientes" hidden>
     <nav class="hs-bc" aria-label="Ruta"><button type="button" data-vista="inicio">Inicio</button><span aria-hidden="true">/</span><span aria-current="page">Clientes</span></nav>
-    <div class="hs-mz">
-    <div class="hs-mz-main">
-      <header class="hs-vhead hs-vhead-row">
-        <div><h1>Clientes</h1></div>
-        <span class="hs-sample">Datos de ejemplo</span>
-      </header>
-      <div id="lienzo-clientes" data-draw="ag-lienzo" data-source="clientes carteras posiciones" aria-live="polite"></div>
-      <div class="hs-card hs-cli-card" id="lista-clientes">
-        <div data-draw="clientes-lista" data-source="clientes carteras cli_invertido"></div>
+    <header class="hs-vhead hs-vhead-row">
+      <div><h1>Clientes</h1><p class="hs-sub">Tu base de clientes, en qué está invertida y lo que Harry Clientes detecta en cada cartera.</p></div>
+      <span class="hs-sample">Datos de ejemplo</span>
+    </header>
+
+    <div class="hs-resumen" id="cli-resumen" data-draw="cli-resumen" data-source="clientes carteras posiciones" aria-label="Resumen de la base de clientes"></div>
+
+    <div class="hs-card hs-cli-card" id="lista-clientes">
+      <div class="hs-card-head">
+        <div><h3>Base de clientes</h3><p class="hs-note">Perfil, portafolios, AUM, rentabilidad y alertas de cada cliente.</p></div>
+        <label class="hs-cli-buscar"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input class="hs-input" id="cli-buscar" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente" autocomplete="off"></label>
       </div>
+      <div data-draw="clientes-lista" data-source="clientes carteras posiciones"></div>
     </div>
-    <aside class="hs-card hs-chat hs-mz-chat" id="chat-clientes" aria-label="Agente de clientes">
-      <div class="hs-mz-chat-head"><span class="hs-mz-av is-lg" aria-hidden="true">H</span><div><b>Harry · Clientes</b><span class="hs-note"><i class="hs-mz-on" aria-hidden="true"></i>En línea</span></div><span class="hs-spacer"></span><button class="hs-btn hs-small" type="button" id="ag-chat-limpiar" title="Nueva conversación">Nueva</button></div>
+
+    <button class="hs-agent-fab hs-noprint" type="button" id="ag-fab" aria-controls="ag-panel" aria-expanded="false">
+      <span class="hs-agent-fab-ico" aria-hidden="true"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+      <span class="hs-agent-fab-t"><b>Harry Clientes</b><span>Pregúntame o pídeme una acción</span></span>
+    </button>
+
+    <aside class="hs-agent-panel hs-noprint" id="ag-panel" aria-label="Harry Clientes" hidden>
+      <div class="hs-ag-head">
+        <span class="hs-ag-av" aria-hidden="true"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+        <div class="hs-ag-head-t"><b>Harry Clientes</b><span><i aria-hidden="true"></i>Agente de clientes · En línea</span></div>
+        <button class="hs-ag-hbtn" type="button" id="ag-chat-limpiar" title="Nueva conversación" aria-label="Nueva conversación"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h8"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+        <button class="hs-ag-hbtn" type="button" id="ag-cerrar" title="Cerrar" aria-label="Cerrar el agente"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <div class="hs-chat-log" data-draw="ag-chat" data-source="clientes carteras posiciones" aria-live="polite"></div>
       <form class="hs-composer" id="ag-chat-form">
-        <textarea class="hs-composer-in" id="ag-chat-q" rows="2" maxlength="300" placeholder="Pregúntale a Harry por tus clientes…" aria-label="Tu pregunta"></textarea>
+        <textarea class="hs-composer-in" id="ag-chat-q" rows="2" maxlength="300" placeholder="Pídele algo a Harry Clientes…" aria-label="Tu pregunta"></textarea>
         <div class="hs-composer-bar">
+          <span class="hs-note">Analiza solo los datos de tu base de clientes.</span>
           <span class="hs-spacer"></span>
           <button class="hs-send" type="submit" aria-label="Enviar pregunta"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button>
         </div>
       </form>
     </aside>
-    </div>
   </section>
 
   <section class="hs-vista" id="cliente" hidden>
@@ -146,7 +193,7 @@
       <form class="hs-cart-form" id="hs-form-cartera">
         <label>Nombre de la cartera<input class="hs-input" id="hs-cart-nombre" type="text" maxlength="60" placeholder="Ej.: Casa" autocomplete="off" required></label>
         <label>Moneda<select class="dash-select hs-input" id="hs-cart-moneda"><option value="CLP">CLP · pesos</option><option value="USD">USD · dólares</option></select></label>
-        <button class="hs-btn hs-go" type="submit">+ Agregar cartera</button>
+        <button class="hs-btn hs-go" type="submit"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Agregar cartera</button>
       </form>
       <p class="hs-save-msg is-err" id="hs-cart-err" hidden>No se pudo crear la cartera. Vuelve a intentarlo.</p>
       <div class="hs-cart-list" data-draw="cli-carteras" data-source="mis_carteras precios precios_clp guardadas adaptados"></div>
@@ -167,8 +214,8 @@
         <p class="hs-sub">Dos tipos: simulados, que arma Harry con sus reglas, y adaptados, que armas tú con un % por instrumento y mes.</p>
       </div>
       <div class="hs-actions">
-        <button class="hs-btn" type="button" data-nuevo-adaptado="1">+ Nuevo adaptado</button>
-        <button class="hs-btn hs-go" type="button" data-nueva-sim="1">+ Nueva simulación</button>
+        <button class="hs-btn" type="button" data-nuevo-adaptado="1"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Nuevo adaptado</button>
+        <button class="hs-btn hs-go" type="button" data-nueva-sim="1"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Nueva simulación</button>
       </div>
     </header>
 
@@ -186,7 +233,7 @@
       </div>
       <div data-draw="ad-filas" data-source="precios precios_clp"></div>
       <div class="hs-ad-pie">
-        <button class="hs-btn hs-small" type="button" id="ad-agregar">+ Agregar instrumento</button>
+        <button class="hs-btn hs-small" type="button" id="ad-agregar"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Agregar instrumento</button>
         <button class="hs-link" type="button" id="ad-repartir">Repartir en partes iguales</button>
         <span class="hs-spacer"></span>
         <span data-draw="ad-total">—</span>
@@ -211,27 +258,71 @@
     </div>
   </section>
 
-  <!-- ================= Inteligencia de mercados: chat sobre precios y clientes ================= -->
+  <!-- ================= Mercados: resumen, gráficos y Harry Mercados ================= -->
   <section class="hs-vista" id="mercados" hidden>
-    <div class="hs-mz">
-    <div class="hs-mz-main" id="lienzo-mercados" data-draw="mz-lienzo" data-source="precios precios_clp clientes carteras mis_carteras cli_invertido" aria-live="polite"></div>
-    <aside class="hs-card hs-chat hs-mz-chat" id="chat-mercados" aria-label="Chat con Harry">
-      <div class="hs-mz-chat-head"><span class="hs-mz-av is-lg" aria-hidden="true">H</span><div><b>Harry</b><span class="hs-note"><i class="hs-mz-on" aria-hidden="true"></i>En línea</span></div><span class="hs-spacer"></span><button class="hs-btn hs-small" type="button" id="hs-chat-limpiar" title="Nueva conversación">Nueva</button></div>
+    <nav class="hs-bc" aria-label="Ruta"><button type="button" data-vista="inicio">Inicio</button><span aria-hidden="true">/</span><span aria-current="page">Mercados</span></nav>
+    <header class="hs-vhead hs-vhead-row">
+      <div><h1>Mercados</h1><p class="hs-sub">Lo más relevante del mercado en USD y CLP, con Harry Mercados para analizar cualquier instrumento.</p></div>
+      <span class="hs-sample" data-draw="mz-corte" data-source="precios precios_clp">—</span>
+    </header>
+
+    <div class="hs-resumen" id="mz-resumen" data-draw="mz-resumen" data-source="precios precios_clp" aria-label="Resumen del mercado"></div>
+
+    <div class="hs-mz-charts">
+      <article class="hs-card hs-mz-chart is-wide">
+        <div class="hs-card-head">
+          <div><h3>Índices de referencia</h3><p class="hs-note">IPSA (CFIETFIPSA, en verde) y S&amp;P 500 (SPYM, en azul), base 100 hace 12 meses.</p></div>
+          <button class="hs-link hs-mz-ask" type="button" data-mz-q="Compara SPYM, QQQM y AGG en 12 meses">Analizar con Harry</button>
+        </div>
+        <div class="hs-msg-chart" data-draw="mz-graf-ref" data-source="precios precios_clp"></div>
+      </article>
+      <article class="hs-card hs-mz-chart">
+        <div class="hs-card-head">
+          <div><h3>Alzas y caídas del último mes</h3><p class="hs-note">Los cinco instrumentos que más subieron y los cinco que más cayeron.</p></div>
+          <button class="hs-link hs-mz-ask" type="button" data-mz-q="¿Cómo le fue al mercado el último mes?">Analizar con Harry</button>
+        </div>
+        <div class="hs-msg-chart" data-draw="mz-graf-mes" data-source="precios precios_clp"></div>
+      </article>
+      <article class="hs-card hs-mz-chart">
+        <div class="hs-card-head">
+          <div><h3>Mejores rentabilidades, 12 meses</h3><p class="hs-note">Los diez instrumentos con mayor rentabilidad en USD y CLP.</p></div>
+          <button class="hs-link hs-mz-ask" type="button" data-mz-q="Ranking de instrumentos en 12 meses">Analizar con Harry</button>
+        </div>
+        <div class="hs-msg-chart" data-draw="mz-graf-top" data-source="precios precios_clp"></div>
+      </article>
+    </div>
+
+    <button class="hs-agent-fab hs-noprint" type="button" id="mz-fab" aria-controls="mz-panel" aria-expanded="false">
+      <span class="hs-agent-fab-ico" aria-hidden="true"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+      <span class="hs-agent-fab-t"><b>Harry Mercados</b><span>Pregúntame por cualquier instrumento</span></span>
+    </button>
+
+    <aside class="hs-agent-panel hs-noprint" id="mz-panel" aria-label="Harry Mercados" hidden>
+      <div class="hs-ag-head">
+        <span class="hs-ag-av" aria-hidden="true"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+        <div class="hs-ag-head-t"><b>Harry Mercados</b><span><i aria-hidden="true"></i>Agente de mercados · En línea</span></div>
+        <button class="hs-ag-hbtn" type="button" id="hs-chat-limpiar" title="Nueva conversación" aria-label="Nueva conversación"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h8"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+        <button class="hs-ag-hbtn" type="button" id="mz-cerrar" title="Cerrar" aria-label="Cerrar el agente"><svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <div class="hs-chat-log" data-draw="chat" data-source="precios precios_clp clientes carteras mis_carteras cli_invertido" aria-live="polite"></div>
       <form class="hs-composer" id="hs-chat-form">
-        <textarea class="hs-composer-in" id="hs-chat-q" rows="2" maxlength="300" placeholder="Pregúntale a Harry…" aria-label="Tu pregunta"></textarea>
+        <textarea class="hs-composer-in" id="hs-chat-q" rows="2" maxlength="300" placeholder="Pídele algo a Harry Mercados…" aria-label="Tu pregunta"></textarea>
         <div class="hs-composer-bar">
+          <span class="hs-note">Usa precios mensuales de instrumentos en USD y CLP.</span>
           <span class="hs-spacer"></span>
           <button class="hs-send" type="submit" aria-label="Enviar pregunta"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button>
         </div>
       </form>
     </aside>
-    </div>
   </section>
 
   <!-- ================= Simulador ================= -->
   <section class="hs-vista" id="simulador" hidden>
   <nav class="hs-bc" aria-label="Ruta"><button type="button" data-vista="inicio">Inicio</button><span aria-hidden="true">/</span><button type="button" data-vista="portafolios">Portafolios</button><span aria-hidden="true">/</span><span aria-current="page" data-draw="bc-sim">—</span></nav>
+  <header class="hs-vhead">
+    <h1 data-draw="bc-sim">Nueva simulación</h1>
+    <p class="hs-sub">Elige moneda, instrumentos, reglas y perfiles de riesgo; Harry arma los portafolios y simula su desempeño.</p>
+  </header>
 
   <!-- cartera del cliente que se está simulando (se muestra al entrar desde «Simular con Harry») -->
   <div class="hs-card hs-sim-cartera hs-noprint" id="cartera-simulada" hidden>

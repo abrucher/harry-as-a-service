@@ -598,7 +598,7 @@ dash.draw('guardadas', (el) => {
     return;
   }
   const filas = (Array.isArray(g.data) ? g.data : []).slice().sort((a, b) => String(b.guardada || '').localeCompare(String(a.guardada || '')));
-  if (!filas.length) { el.appendChild(rzEl('p', 'hs-note', 'Aún no has guardado simulaciones. Crea la primera con «Nueva simulación» y guárdala desde sus resultados.')); return; }
+  if (!filas.length) { el.appendChild(RZ.vacio({ icono: 'simulacion', titulo: 'Aún no has guardado simulaciones', texto: 'Harry arma el portafolio con tus reglas. Guárdalo desde sus resultados para verlo aquí.', boton: { texto: 'Nueva simulación', accion: () => RZ.nueva() } })); return; }
   const ca = dash.data('carteras'), cartas = ca.status === 'ok' && Array.isArray(ca.data) ? ca.data : null;
   const grid = rzEl('div', 'hs-sv-grid');
   for (const f of filas) grid.appendChild(rzTarjetaSim(f, cartas));
