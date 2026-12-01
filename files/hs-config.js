@@ -183,7 +183,8 @@ try { window.HS.hashInicial = String(location.hash || '').replace(/^#/, ''); } c
     box.append(ico, t, p);
     if (boton) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-btn hs-small';
-      b.append(HS.icono('mas'), document.createTextNode(boton.texto));
+      if (boton.icono !== null) b.appendChild(HS.icono(boton.icono || 'mas'));
+      b.appendChild(document.createTextNode(boton.texto));
       b.addEventListener('click', boton.accion);
       box.appendChild(b);
     }

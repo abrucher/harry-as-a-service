@@ -21,14 +21,14 @@ function wzIrA(n, scroll = true) {
   for (let i = 0; i <= 4; i++) wzAll('#paso-' + i).forEach((s) => { s.hidden = i !== n; });
   // en CLP no hay referencias (SPYM, AGG, QQQM): se oculta la frase que las menciona
   if (n === 4) { const clp = WZ.desdeParams().moneda === 'CLP'; wzAll('.hs-ref-usd').forEach((e) => { e.hidden = clp; }); wzAll('.hs-ref-clp').forEach((e) => { e.hidden = !clp; }); }
-  wzAll('.hs-st').forEach((b) => {
+  wzAll('#simulador .hs-st').forEach((b) => {
     const k = Number(b.dataset.ir);
     b.classList.toggle('is-active', k === n);
     b.classList.toggle('is-done', k !== n && (k < WZ.maxPaso || (k < 4 && WZ.simulado)));
     b.disabled = k === 4 ? !WZ.simulado : k > WZ.maxPaso;
     if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
-  wzAll('.hs-progress-fill').forEach((f) => { f.style.width = `${(n / 4) * 100}%`; });
+  wzAll('#simulador .hs-progress-fill').forEach((f) => { f.style.width = `${(n / 4) * 100}%`; });
   // "Guardar simulación" arriba a la derecha, solo en resultados
   wzAll('#hs-abrir-guardar').forEach((b) => { b.hidden = n !== 4; });
   if (n !== 4 && WZ.cerrarGuardar) WZ.cerrarGuardar();
@@ -65,16 +65,17 @@ function wzErrores(i) {
     if (d.maxNombres * d.maxEtf < 1 - 1e-9) e.push(`Con ${d.maxNombres} ETF de hasta ${WZ.pct0(d.maxEtf)} cada uno no se llega a 100%: sube alguno de los dos.`);
   }
   if (i === 3) {
-    for (let k = 0; k < d.nPerfiles; k++) {
+    if (!WZ.npOk) e.push('Elige cuántos perfiles de riesgo quieres para ver y ajustar su detalle.');
+    for (let k = 0; k < (WZ.npOk ? d.nPerfiles : 0); k++) {
       const lo = d.minRf[k], hi = d.maxRf[k], nt = d.minNt[k], mc = d.maxCmd[k];
       if ([lo, hi, nt, mc].some((v) => !(v >= 0 && v <= 1))) e.push(`Perfil ${k + 1}: los porcentajes deben estar entre 0% y 100%.`);
       if (lo > hi) e.push(`Perfil ${k + 1}: la renta fija mínima supera a la máxima.`);
-      if (lo + nt > 1 + 1e-9) e.push(`Perfil ${k + 1}: la renta fija mínima más el mínimo de renta variable no temática supera 100%.`);
-      if (nt > 0 && !etfs.some((t) => d.nt.includes(t))) e.push(`Perfil ${k + 1}: pide renta variable no temática y el universo no tiene ETF de esa clase.`);
+      if (lo + nt > 1 + 1e-9) e.push(`Perfil ${k + 1}: la renta fija mínima más la renta variable amplia mínima superan 100%.`);
+      if (nt > 0 && !etfs.some((t) => d.nt.includes(t))) e.push(`Perfil ${k + 1}: pide renta variable amplia y el universo no tiene índices no temáticos.`);
       if (lo > 0 && !etfs.some((t) => d.rf.includes(t))) e.push(`Perfil ${k + 1}: pide renta fija y el universo no tiene ETF de renta fija.`);
       const mx = d.maxNt[k] ?? 1;
-      if (!(mx >= 0 && mx <= 1)) e.push(`Perfil ${k + 1}: el máximo de renta variable no temática debe estar entre 0% y 100%.`);
-      else if (nt > mx + 1e-9) e.push(`Perfil ${k + 1}: el mínimo de renta variable no temática supera a su máximo.`);
+      if (!(mx >= 0 && mx <= 1)) e.push(`Perfil ${k + 1}: la renta variable amplia máxima debe estar entre 0% y 100%.`);
+      else if (nt > mx + 1e-9) e.push(`Perfil ${k + 1}: la renta variable amplia mínima supera a su máximo.`);
       const fj = d.fijo[k] || null, fm = d.fijoMin[k] ?? 0;
       if (!(fm >= 0 && fm <= 1)) e.push(`Perfil ${k + 1}: el mínimo del instrumento fijo debe estar entre 0% y 100%.`);
       else if (fj && !etfs.includes(fj)) e.push(`Perfil ${k + 1}: el instrumento fijo ${fj} no está en el universo.`);
@@ -99,7 +100,7 @@ wzAll('[data-sig]').forEach((b) => b.addEventListener('click', () => {
   wzIrA(n);
 }));
 wzAll('[data-ant]').forEach((b) => b.addEventListener('click', () => wzIrA(Number(b.dataset.ant))));
-wzAll('.hs-st').forEach((b) => b.addEventListener('click', () => {
+wzAll('#simulador .hs-st').forEach((b) => b.addEventListener('click', () => {
   const k = Number(b.dataset.ir);
   if (k > WZ.paso && k <= 3) { for (let i = WZ.paso; i < k; i++) if (!wzValidar(i)) { wzIrA(i); return; } }
   wzIrA(k);
@@ -275,97 +276,226 @@ function wzPerfilesBase(n) {
   }
   return out;
 }
-wzEscuchar('#hs-np', (el) => {
-  const n = Number(el.value), d = WZ.draft;
-  if (d.nPerfiles === n) return;
-  Object.assign(d, wzPerfilesBase(n)); d.nPerfiles = n;
+// ---------- paso 4 en pantalla: primero cuántos perfiles, después el detalle en una tabla comparativa ----------
+// WZ.npOk: el usuario ya eligió la cantidad (una simulación abierta o en edición ya la tiene)
+WZ.npOk = WZ.npOk || false;
+// nombres simples para la aversión al riesgo; el λ queda como dato técnico
+const WZ_AV = { mv: 'Riesgo mínimo', 6: 'Muy prudente', 5: 'Prudente', 4: 'Moderado', 3: 'Equilibrado', 2: 'Decidido', 1.5: 'Dinámico', 1: 'Máximo retorno' };
+const wzAvTxt = (v) => WZ_AV[v] || WZ_AV[Number(v)] || String(v);
+const wzAvTec = (v) => (v === 'mv' ? 'Mínima varianza' : `λ ${String(v).replace('.', ',')}`);
+const wzEl = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const wzP = (v) => `${Math.round((v ?? 0) * 100)}%`;
+
+function wzElegirN(n) {
+  const d = WZ.draft;
+  if (d.nPerfiles !== n || !WZ.npOk) Object.assign(d, wzPerfilesBase(n));
+  d.nPerfiles = n; WZ.npOk = true;
+  wzAll('#hs-np').forEach((s) => { s.value = String(n); });
   dash.draw('perfiles'); wzCambio(3);
-});
+  const t = document.querySelector('#perfiles'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+WZ.elegirPerfiles = wzElegirN;
 wzAll('#hs-reset-perfiles').forEach((b) => b.addEventListener('click', () => {
   Object.assign(WZ.draft, wzPerfilesBase(WZ.draft.nPerfiles));
   dash.draw('perfiles'); wzCambio(3);
 }));
 
+// errores y avisos por perfil, para mostrarlos en su columna mientras se edita
+function wzEstadoPerfiles() {
+  const d = WZ.draft, n = d.nPerfiles, out = Array.from({ length: n }, () => ({ err: [], av: [] }));
+  for (const m of wzErrores(3)) { const k = /^Perfil (\d+): (.*)$/.exec(m); if (k && out[k[1] - 1]) out[k[1] - 1].err.push(k[2]); }
+  for (let i = 1; i < n; i++) {
+    if ((d.maxRf[i] ?? 0) > (d.maxRf[i - 1] ?? 0) + 1e-9) out[i].av.push(`Permite más renta fija que el perfil ${i}: queda más conservador.`);
+  }
+  return out;
+}
+
+// selector de dos extremos (mínimo y máximo) sobre una misma barra
+function wzRango(i, kLo, kHi, nombre, alCambiar) {
+  const d = WZ.draft;
+  const box = wzEl('div', 'hs-rango');
+  const val = wzEl('span', 'hs-rango-v');
+  const pista = wzEl('div', 'hs-rango-pista');
+  const lo = document.createElement('input'), hi = document.createElement('input');
+  for (const [inp, k, t] of [[lo, kLo, 'mínimo'], [hi, kHi, 'máximo']]) {
+    inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.step = '5';
+    inp.value = String(Math.round((d[k][i] ?? (k === kHi ? 1 : 0)) * 100));
+    inp.setAttribute('aria-label', `Perfil ${i + 1}: ${nombre} ${t}`);
+  }
+  const pintar = () => {
+    const a = Number(lo.value), b = Number(hi.value);
+    pista.style.setProperty('--lo', `${Math.min(a, b)}%`); pista.style.setProperty('--hi', `${Math.max(a, b)}%`);
+    val.textContent = a === b ? `${a}%` : `${a}% – ${b}%`;
+  };
+  const upd = (src) => {
+    let a = Number(lo.value), b = Number(hi.value);
+    if (a > b) { if (src === lo) { b = a; hi.value = String(b); } else { a = b; lo.value = String(a); } }
+    d[kLo][i] = a / 100; d[kHi][i] = b / 100; pintar(); alCambiar();
+  };
+  lo.addEventListener('input', () => upd(lo)); hi.addEventListener('input', () => upd(hi));
+  pista.append(lo, hi);
+  box.append(val, pista);
+  pintar();
+  return box;
+}
+function wzPct(i, k, nombre, alCambiar) {
+  const d = WZ.draft;
+  const w = wzEl('span', 'hs-suffix hs-pm-pct');
+  const inp = document.createElement('input'); inp.type = 'number'; inp.min = '0'; inp.max = '100'; inp.step = '1'; inp.inputMode = 'decimal'; inp.className = 'hs-input';
+  inp.setAttribute('aria-label', `Perfil ${i + 1}: ${nombre}`);
+  inp.value = String(Math.round((d[k][i] ?? 0) * 1000) / 10);
+  const upd = () => { d[k][i] = (Number(String(inp.value).replace(',', '.')) || 0) / 100; alCambiar(); };
+  inp.addEventListener('input', upd); inp.addEventListener('change', upd);
+  w.append(inp, wzEl('span', null, '%'));
+  return w;
+}
+
 dash.draw('perfiles', (el) => {
   const d = WZ.draft, n = d.nPerfiles;
   el.replaceChildren();
-  for (let i = 0; i < n; i++) {
-    const card = document.createElement('article'); card.className = 'hs-pf'; card.id = `perfil-${i + 1}`; card.style.setProperty('--pf', WZ.colorPerfil(i, n));
-    const head = document.createElement('div'); head.className = 'hs-pf-head';
-    const h = document.createElement('h3'); h.textContent = `Perfil ${i + 1}`;
-    const lvl = document.createElement('span'); lvl.className = 'hs-pf-lvl'; lvl.textContent = WZ.nivel(i, n);
-    const hw = document.createElement('div'); hw.append(h, lvl);
-    const tag = document.createElement('span'); tag.className = 'hs-pf-tag';
-    head.append(hw, tag);
-    const bar = document.createElement('div'); bar.className = 'hs-pf-bar'; bar.setAttribute('aria-hidden', 'true');
-    const iMin = document.createElement('i'); iMin.className = 'hs-rf-min';
-    const iRng = document.createElement('i'); iRng.className = 'hs-rf-rng';
-    bar.append(iRng, iMin);
-    const leg = document.createElement('div'); leg.className = 'hs-pf-leg';
-    const lRf = document.createElement('span'); const lRv = document.createElement('span'); leg.append(lRf, lRv);
-    const pintar = () => {
-      const lo = d.minRf[i] ?? 0, hi = d.maxRf[i] ?? 1;
-      iMin.style.width = `${Math.max(0, Math.min(1, lo)) * 100}%`;
-      iRng.style.width = `${Math.max(0, Math.min(1, hi)) * 100}%`;
-      lRf.textContent = lo === hi ? `Renta fija ${WZ.pct0(lo)}` : `Renta fija ${WZ.pct0(lo)}–${WZ.pct0(hi)}`;
-      lRv.textContent = `Renta variable ≥ ${WZ.pct0(Math.max(0, 1 - hi))}`;
-      const av = d.aversion[i] ?? 'mv';
-      tag.textContent = av === 'mv' ? 'Mínima varianza' : `Aversión λ ${String(av).replace('.', ',')}`;
-    };
-    const grid = document.createElement('div'); grid.className = 'hs-pf-grid';
-    const num = (k, txt) => {
-      const lab = document.createElement('label'); lab.textContent = txt;
-      const inp = document.createElement('input'); inp.type = 'number'; inp.min = '0'; inp.max = '100'; inp.step = '1'; inp.inputMode = 'decimal'; inp.className = 'hs-input';
-      inp.setAttribute('aria-label', `Perfil ${i + 1}: ${txt}`);
-      inp.value = String(Math.round((d[k][i] ?? 0) * 1000) / 10);
-      const upd = () => { d[k][i] = Number(inp.value) / 100; pintar(); wzCambio(3); };
-      inp.addEventListener('input', upd); inp.addEventListener('change', upd);
-      lab.appendChild(inp); grid.appendChild(lab);
-    };
-    num('minRf', 'Renta fija mín. %'); num('maxRf', 'Renta fija máx. %');
-    const labA = document.createElement('label'); labA.className = 'hs-wide'; labA.textContent = 'Aversión al riesgo';
-    const sel = document.createElement('select'); sel.className = 'dash-select hs-input'; sel.setAttribute('aria-label', `Perfil ${i + 1}: aversión al riesgo`);
-    for (const [v, t] of WZ.AVERSIONES) sel.appendChild(new Option(t, v));
-    sel.value = d.aversion[i] ?? 'mv';
-    sel.onchange = () => { d.aversion[i] = sel.value; pintar(); wzCambio(3); };
-    labA.appendChild(sel); grid.appendChild(labA);
-    num('minNt', 'Mín. RV no temática %'); num('maxNt', 'Máx. RV no temática %');
-    // instrumento fijo: el perfil siempre lo incluye con al menos el peso indicado
-    const labF = document.createElement('label'); labF.className = 'hs-wide hs-fijo'; labF.textContent = 'Instrumento fijo (siempre incluido)';
-    const selF = document.createElement('select'); selF.className = 'dash-select hs-input'; selF.setAttribute('aria-label', `Perfil ${i + 1}: instrumento fijo`);
-    selF.appendChild(new Option('Ninguno', ''));
-    const prF = WZ.precios(), tkF = prF.status === 'ok' ? prF.tickers : [];
-    const univ = (d.etfs || tkF).filter((t) => tkF.includes(t));
-    if (d.fijo[i] && !univ.includes(d.fijo[i])) univ.unshift(d.fijo[i]);
-    for (const g of WZ.GRUPOS) {
-      const lista = univ.filter((t) => WZ.grupo(t, d) === g.id);
-      if (!lista.length) continue;
-      const og = document.createElement('optgroup'); og.label = g.nombre;
-      for (const t of lista) og.appendChild(new Option(`${t} · ${WZ.nombre(t)}`, t));
-      selF.appendChild(og);
-    }
-    selF.value = d.fijo[i] || '';
-    const labM = document.createElement('label'); labM.textContent = 'Mín. del fijo %';
-    const inpM = document.createElement('input'); inpM.type = 'number'; inpM.min = '0'; inpM.max = '100'; inpM.step = '1'; inpM.inputMode = 'decimal'; inpM.className = 'hs-input';
-    inpM.setAttribute('aria-label', `Perfil ${i + 1}: peso mínimo del instrumento fijo`);
-    inpM.value = String(Math.round((d.fijoMin[i] ?? 0) * 1000) / 10);
-    const pintarF = () => { inpM.disabled = !selF.value; };
-    selF.onchange = () => {
-      d.fijo[i] = selF.value || null;
-      if (!selF.value) { d.fijoMin[i] = 0; inpM.value = '0'; }
-      else if (!(d.fijoMin[i] > 0)) { d.fijoMin[i] = Math.min(0.1, WZ.capDe(selF.value, d)); inpM.value = String(Math.round(d.fijoMin[i] * 1000) / 10); }
-      pintarF(); wzCambio(3);
-    };
-    const updM = () => { d.fijoMin[i] = Number(inpM.value) / 100; wzCambio(3); };
-    inpM.addEventListener('input', updM); inpM.addEventListener('change', updM);
-    labF.appendChild(selF); grid.appendChild(labF);
-    labM.appendChild(inpM); grid.appendChild(labM);
-    num('maxCmd', 'Máx. commodities %');
-    pintarF();
-    pintar();
-    card.append(head, bar, leg, grid);
-    el.appendChild(card);
+
+  // 1) cantidad de perfiles: tarjetas con la escala que resulta
+  const elegir = wzEl('div', 'hs-card hs-pm-n' + (WZ.npOk ? ' is-ok' : ''));
+  const eh = wzEl('div', 'hs-card-head');
+  const et = wzEl('div');
+  et.append(wzEl('h3', null, WZ.npOk ? `${n} ${n === 1 ? 'perfil de riesgo' : 'perfiles de riesgo'}` : '¿Cuántos perfiles de riesgo quieres?'),
+    wzEl('p', 'hs-note', WZ.npOk ? 'Cambia la cantidad cuando quieras: los perfiles vuelven a los valores sugeridos por Harry.' : 'Cada perfil es una cartera modelo, del más conservador al más dinámico. Elige la cantidad y Harry propone los valores de cada uno.'));
+  eh.appendChild(et);
+  elegir.appendChild(eh);
+  const ops = wzEl('div', 'hs-pm-ops');
+  for (let k = 1; k <= 6; k++) {
+    const b = wzEl('button', 'hs-pm-op'); b.type = 'button';
+    b.setAttribute('aria-pressed', String(WZ.npOk && k === n));
+    const top = wzEl('span', 'hs-pm-op-n'); top.append(wzEl('b', null, String(k)), wzEl('span', null, k === 1 ? 'perfil' : 'perfiles'));
+    const esc = wzEl('span', 'hs-pm-op-esc');
+    for (let i = 0; i < k; i++) { const p = wzEl('i'); p.style.backgroundColor = WZ.colorPerfil(i, k); p.title = WZ.nivel(i, k); esc.appendChild(p); }
+    const nombres = Array.from({ length: k }, (_, i) => WZ.nivel(i, k));
+    const txt = k <= 3 ? nombres.map((x, i) => (i ? x.toLowerCase() : x)).join(k === 2 ? ' y ' : ', ').replace(/, ([^,]+)$/, ' y $1') : `De ${nombres[0].toLowerCase()} a ${nombres[k - 1].toLowerCase()}`;
+    const niv = wzEl('span', 'hs-pm-op-t', txt);
+    if (k === 6) { const r = wzEl('span', 'hs-pm-op-rec', 'Escala completa de Harry'); top.appendChild(r); }
+    b.append(top, esc, niv);
+    b.onclick = () => wzElegirN(k);
+    ops.appendChild(b);
   }
+  elegir.appendChild(ops);
+  el.appendChild(elegir);
+  wzAll('.hs-pm-oculto').forEach((x) => { x.hidden = !WZ.npOk; });
+  if (!WZ.npOk) return;
+
+  // 2) detalle: tabla con un perfil por columna
+  const estado = wzEstadoPerfiles();
+  const card = wzEl('div', 'hs-card hs-pm');
+  const head = wzEl('div', 'hs-card-head');
+  const ht = wzEl('div'); ht.append(wzEl('h3', null, 'Detalle de cada perfil'), wzEl('p', 'hs-note', 'Valores sugeridos por Harry. Ajusta solo lo que necesites; los cambios se revisan al instante.'));
+  const rs = wzEl('button', 'hs-card-cta is-harry'); rs.type = 'button';
+  rs.innerHTML = '<svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
+  rs.append('Usar valores sugeridos');
+  rs.onclick = () => { Object.assign(d, wzPerfilesBase(n)); dash.draw('perfiles'); wzCambio(3); };
+  head.append(ht, rs);
+  card.appendChild(head);
+
+  const sc = wzEl('div', 'hs-scroll hs-pm-scroll');
+  const tb = wzEl('table', 'hs-pm-tabla');
+  tb.style.setProperty('--n', String(n));
+  const hr = tb.createTHead().insertRow();
+  hr.appendChild(wzEl('th', 'hs-pm-k'));
+  for (let i = 0; i < n; i++) {
+    const th = wzEl('th'); th.scope = 'col';
+    const dot = wzEl('i', 'hs-pm-dot'); dot.style.backgroundColor = WZ.colorPerfil(i, n);
+    const t = wzEl('span', 'hs-pm-col'); t.append(wzEl('b', null, `Perfil ${i + 1}`), wzEl('span', null, WZ.nivel(i, n)));
+    th.append(dot, t);
+    hr.appendChild(th);
+  }
+  const body = tb.createTBody();
+  const pintarEstado = () => {
+    const es = wzEstadoPerfiles();
+    tb.querySelectorAll('[data-est]').forEach((c) => {
+      const s = es[Number(c.dataset.est)];
+      c.replaceChildren();
+      if (!s) return;
+      if (s.err.length) { c.className = 'hs-pm-est is-err'; c.append(wzEl('b', null, 'Revisar'), wzEl('span', null, s.err[0])); }
+      else if (s.av.length) { c.className = 'hs-pm-est is-av'; c.append(wzEl('b', null, 'Atención'), wzEl('span', null, s.av[0])); }
+      else { c.className = 'hs-pm-est is-ok'; c.append(wzEl('b', null, 'Listo')); }
+    });
+    // la renta variable mínima se deduce de la renta fija máxima
+    tb.querySelectorAll('[data-rv]').forEach((c) => { c.textContent = `≥ ${wzP(1 - (d.maxRf[Number(c.dataset.rv)] ?? 1))}`; });
+  };
+  const cambio = () => { pintarEstado(); wzCambio(3); };
+  const fila = (k, nota, celda, cls) => {
+    const tr = body.insertRow(); if (cls) tr.className = cls;
+    const th = wzEl('th', 'hs-pm-k'); th.scope = 'row'; th.append(wzEl('b', null, k)); if (nota) th.appendChild(wzEl('span', null, nota));
+    tr.appendChild(th);
+    for (let i = 0; i < n; i++) { const td = tr.insertCell(); td.appendChild(celda(i)); }
+    return tr;
+  };
+  fila('Renta fija', 'Rango permitido', (i) => wzRango(i, 'minRf', 'maxRf', 'renta fija', cambio));
+  fila('Renta variable', 'Mínimo que resulta', (i) => { const s = wzEl('span', 'hs-pm-rv'); s.dataset.rv = String(i); return s; });
+  fila('Actitud frente al riesgo', 'Cuánto pesa la volatilidad', (i) => {
+    const w = wzEl('div', 'hs-pm-av');
+    const sel = document.createElement('select'); sel.className = 'dash-select hs-input'; sel.setAttribute('aria-label', `Perfil ${i + 1}: actitud frente al riesgo`);
+    for (const [v] of WZ.AVERSIONES) sel.appendChild(new Option(wzAvTxt(v), v));
+    sel.value = d.aversion[i] ?? 'mv';
+    const tec = wzEl('span', 'hs-pm-tec', wzAvTec(sel.value));
+    sel.onchange = () => { d.aversion[i] = sel.value; tec.textContent = wzAvTec(sel.value); cambio(); };
+    w.append(sel, tec);
+    return w;
+  });
+
+  // ajustes avanzados: plegados, con los mismos perfiles en columnas
+  const avz = body.insertRow(); avz.className = 'hs-pm-sep';
+  const avc = avz.insertCell(); avc.colSpan = n + 1;
+  const tog = wzEl('button', 'hs-pm-tog'); tog.type = 'button';
+  tog.setAttribute('aria-expanded', String(!!WZ.pmAvz));
+  tog.append(wzEl('span', null, 'Ajustes avanzados'), wzEl('small', null, 'Renta variable amplia, commodities e instrumento fijo'));
+  tog.onclick = () => { WZ.pmAvz = !WZ.pmAvz; dash.draw('perfiles'); };
+  avc.appendChild(tog);
+  if (WZ.pmAvz) {
+    const cp = wzEl('button', 'hs-link hs-pf-edit hs-pm-copiar', 'Copiar del perfil 1 a todos'); cp.type = 'button';
+    cp.onclick = () => { for (const k of ['minNt', 'maxNt', 'maxCmd', 'fijo', 'fijoMin']) for (let i = 1; i < n; i++) d[k][i] = d[k][0]; dash.draw('perfiles'); wzCambio(3); };
+    avc.appendChild(cp);
+    fila('Renta variable amplia', 'Índices no temáticos', (i) => wzRango(i, 'minNt', 'maxNt', 'renta variable amplia', cambio), 'is-avz');
+    fila('Commodities', 'Máximo del perfil', (i) => wzPct(i, 'maxCmd', 'máximo de commodities', cambio), 'is-avz');
+    fila('Instrumento fijo', 'Siempre incluido, con un peso mínimo', (i) => {
+      const w = wzEl('div', 'hs-pm-fijo');
+      const selF = document.createElement('select'); selF.className = 'dash-select hs-input'; selF.setAttribute('aria-label', `Perfil ${i + 1}: instrumento fijo`);
+      selF.appendChild(new Option('Ninguno', ''));
+      const prF = WZ.precios(), tkF = prF.status === 'ok' ? prF.tickers : [];
+      const univ = (d.etfs || tkF).filter((t) => tkF.includes(t));
+      if (d.fijo[i] && !univ.includes(d.fijo[i])) univ.unshift(d.fijo[i]);
+      for (const g of WZ.GRUPOS) {
+        const lista = univ.filter((t) => WZ.grupo(t, d) === g.id);
+        if (!lista.length) continue;
+        const og = document.createElement('optgroup'); og.label = g.nombre;
+        for (const t of lista) og.appendChild(new Option(t, t));
+        selF.appendChild(og);
+      }
+      selF.value = d.fijo[i] || '';
+      const min = wzEl('label', 'hs-pm-fijo-min');
+      const pintarF = () => {
+        min.replaceChildren();
+        if (!selF.value) return;
+        min.append(wzEl('span', null, 'Peso mínimo'), wzPct(i, 'fijoMin', `peso mínimo de ${selF.value}`, cambio));
+      };
+      selF.onchange = () => {
+        d.fijo[i] = selF.value || null;
+        if (!selF.value) d.fijoMin[i] = 0;
+        else if (!(d.fijoMin[i] > 0)) d.fijoMin[i] = Math.min(0.1, WZ.capDe(selF.value, d));
+        pintarF(); cambio();
+      };
+      pintarF();
+      w.append(selF, min);
+      return w;
+    }, 'is-avz');
+  }
+  const est = body.insertRow(); est.className = 'hs-pm-estrow';
+  const eth = wzEl('th', 'hs-pm-k'); eth.scope = 'row'; eth.append(wzEl('b', null, 'Revisión'));
+  est.appendChild(eth);
+  for (let i = 0; i < n; i++) { const td = est.insertCell(); const c = wzEl('div', 'hs-pm-est'); c.dataset.est = String(i); td.appendChild(c); }
+  sc.appendChild(tb);
+  card.appendChild(sc);
+  el.appendChild(card);
+  pintarEstado();
+  void estado;
 });
 
 // ---------- resumen lateral ----------

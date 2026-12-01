@@ -1,9 +1,9 @@
 // ---------- navegación de la plataforma: inicio, portafolios y simulador ----------
 const NV = window.HS;
 const nvAll = (sel) => document.querySelectorAll(sel);
-const NV_VISTAS = ['inicio', 'portafolios', 'simulador', 'clientes', 'cliente', 'mercados'];
-const NV_MENU = { simulador: 'portafolios', cliente: 'clientes' };
-const NV_DIBUJOS = { inicio: ['fecha-hoy', 'saludo', 'home-alertas', 'home-n', 'home-cli', 'home-port', 'home-recientes', 'home-clientes'], portafolios: ['adaptados', 'guardadas', 'estrategias'], clientes: ['cli-resumen', 'clientes-lista', 'ag-chat'], cliente: ['cli-bc', 'cli-head', 'cli-kpis', 'cli-carteras', 'cli-ports'], mercados: ['mz-corte', 'mz-resumen', 'mz-graf-ref', 'mz-graf-mes', 'mz-graf-top', 'chat'] };
+const NV_VISTAS = ['inicio', 'portafolios', 'simulador', 'custom', 'portafolio', 'clientes', 'cliente', 'mercados'];
+const NV_MENU = { simulador: 'portafolios', custom: 'portafolios', portafolio: 'portafolios', cliente: 'clientes' };
+const NV_DIBUJOS = { inicio: ['fecha-hoy', 'saludo', 'home-alertas', 'home-n', 'home-cli', 'home-port', 'home-recientes', 'home-clientes'], portafolios: ['pf-resumen', 'pf-lista'], portafolio: ['pf-bc', 'pf-detalle'], clientes: ['cli-resumen', 'clientes-lista', 'ag-chat'], cliente: ['cli-bc', 'cli-head', 'cli-kpis', 'cli-carteras', 'cli-ports'], mercados: ['mz-corte', 'mz-resumen', 'mz-graf-ref', 'mz-graf-mes', 'mz-graf-top', 'mz-graf-port', 'chat'] };
 NV.vista = 'inicio';
 NV.simNombre = NV.simNombre || null;
 
@@ -49,7 +49,7 @@ function nvNueva() {
   const d = NV.draft;
   Object.assign(d, NV.copia(NV.baseMoneda('USD')));
   d.etfs = null; d.moneda = 'USD';
-  NV.simulado = false; NV.maxPaso = 0; NV.paso = 0; NV.simNombre = null; NV.perfilVer = null;
+  NV.simulado = false; NV.maxPaso = 0; NV.paso = 0; NV.simNombre = null; NV.perfilVer = null; NV.npOk = false; NV.pmAvz = false;
   for (const k of Object.keys(NV.err || {})) NV.err[k] = [];
   NV.cargarCampos();
   nvIr('simulador', { paso: 0 });
@@ -92,6 +92,8 @@ window.addEventListener('popstate', () => {
   let v = String(location.hash || '').replace(/^#/, '');
   if (/^paso-\d+$/.test(v)) v = 'simulador'; // el simulador marca su paso en el link
   if (v === 'cliente' && !NV.clienteSel) v = 'clientes';
+  if (v === 'portafolio' && !NV.pfSel) v = 'portafolios';
+  if (v === 'custom' && !NV.ed) v = 'portafolios';
   if (v === 'simulador' && !NV.draft) v = 'portafolios';
   if (v !== NV.vista) nvIr(v, { hist: false });
 });

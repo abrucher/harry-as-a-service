@@ -572,6 +572,7 @@ function rzAbrir(fila) {
   for (const k of RZ.CLAVES) if (c[k] !== undefined && c[k] !== null) d[k] = RZ.copia(c[k]);
   d.etfs = Array.isArray(c.etfs) ? c.etfs : null;
   RZ.cargarCampos();
+  RZ.npOk = true;
   for (const n of ['universo', 'u-cuenta', 'desde', 'perfiles', 'resumen']) dash.draw(n);
   rzMsg(null);
   RZ.simNombre = fila.nombre || null;

@@ -15,19 +15,19 @@ const adHoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 // ---------- editor ----------
 // estado del editor: id (null = nuevo), nombre, moneda, meses guardados, mes elegido ('nuevo' o AAAA-MM) y filas en edición
 AD.ed = AD.ed || null;
-function adAbrir(p, modo) {
+function adAbrir(p, modo, paso) {
   const meses = p ? adMesesDe(p) : [];
   const ult = meses.at(-1);
   AD.ed = { id: p ? p.id : null, nombre: p ? p.nombre : '', moneda: p ? p.moneda : 'CLP', creado: p ? p.creado : null, meses, errores: [], msg: null,
     mesSel: modo === 'nuevo' || !ult ? 'nuevo' : ult.mes, mesNuevo: adHoy(), filas: [] };
   adCargarFilas(modo === 'nuevo' && ult ? ult : null);
-  adAll('#editor-adaptado').forEach((e) => { e.hidden = false; });
+  AD.cErr0 = null;
   adAll('#ad-nombre').forEach((i) => { i.value = AD.ed.nombre; });
-  adAll('#ad-moneda').forEach((s) => { s.value = AD.ed.moneda; s.disabled = !!AD.ed.id; });
   adAll('#ad-mes').forEach((i) => { i.value = AD.ed.mesNuevo; });
   adPintarMes();
-  for (const n of ['ad-titulo', 'ad-meses', 'ad-filas', 'ad-total', 'ad-errores']) dash.draw(n);
-  adAll('#editor-adaptado').forEach((e) => e.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  // el flujo custom es una vista propia con pasos: datos, composición y revisión
+  if (AD.ir) AD.ir('custom');
+  if (AD.cIr) AD.cIr(paso != null ? paso : p ? 1 : 0);
 }
 AD.abrirAdaptado = adAbrir;
 // carga en las filas los pesos de un mes (o del mes elegido)
@@ -40,9 +40,12 @@ function adCargarFilas(desde) {
 function adPintarMes() {
   const nuevo = !AD.ed || AD.ed.mesSel === 'nuevo';
   adAll('#ad-mes-nuevo-lbl').forEach((l) => { l.hidden = !nuevo; });
+  // un portafolio nuevo no tiene meses guardados: solo se pide desde cuándo rige
+  adAll('#ad-mes-sel-lbl').forEach((l) => { l.hidden = !AD.ed || !AD.ed.meses.length; });
   adAll('#ad-borrar-mes').forEach((b) => { b.hidden = nuevo || !AD.ed || AD.ed.meses.length < 2; });
 }
-function adCerrar() { AD.ed = null; adAll('#editor-adaptado').forEach((e) => { e.hidden = true; }); }
+AD.pintarMesAdaptado = () => adPintarMes();
+function adCerrar() { AD.ed = null; if (AD.pfDesde && AD.verPortafolio) AD.verPortafolio(AD.pfDesde); else if (AD.ir) AD.ir('portafolios'); }
 
 adAll('[data-nuevo-adaptado]').forEach((b) => b.addEventListener('click', () => { if (AD.ir && AD.vista !== 'portafolios') AD.ir('portafolios'); adAbrir(null, 'nuevo'); }));
 adAll('#ad-cancelar').forEach((b) => b.addEventListener('click', adCerrar));
@@ -72,14 +75,14 @@ adAll('#ad-repartir').forEach((b) => b.addEventListener('click', () => {
 
 dash.draw('ad-titulo', (el) => {
   const e = AD.ed;
-  el.textContent = !e ? '—' : e.id ? `Editar ${e.nombre || 'portafolio adaptado'}` : 'Nuevo portafolio adaptado';
+  el.textContent = !e ? 'Portafolio custom' : e.id ? `Editar ${e.nombre || 'portafolio custom'}` : 'Nuevo portafolio custom';
 });
 dash.draw('ad-meses', (sel) => {
   const e = AD.ed;
   sel.replaceChildren();
   if (!e) return;
   for (const m of e.meses.slice().reverse()) sel.appendChild(new Option(adMes(m.mes), m.mes));
-  sel.appendChild(new Option('+ Nuevo mes', 'nuevo'));
+  sel.appendChild(new Option('Nueva composición (otro mes)', 'nuevo'));
   sel.value = e.mesSel;
 });
 dash.draw('ad-filas', (el) => {
@@ -129,14 +132,30 @@ dash.draw('ad-filas', (el) => {
   const sc = adEl('div', 'hs-scroll'); sc.appendChild(tb);
   el.appendChild(sc);
 });
+// total en vivo: cuánto falta para 100%, barra de avance y reparto por clase
 dash.draw('ad-total', (el) => {
   const e = AD.ed;
   el.replaceChildren();
   if (!e) { el.textContent = '—'; return; }
   const tot = e.filas.reduce((s, f) => s + (Number(f.pct) || 0), 0);
-  const ok = Math.abs(tot - 100) < 0.01;
-  const b = adEl('b', ok ? 'hs-up' : 'hs-down', `${adLoc.format(',.2~f')(tot)}%`);
-  el.append('Total ', b, ok ? '' : ` · faltan ${adLoc.format(',.2~f')(100 - tot)} puntos para 100%`);
+  const ok = Math.abs(tot - 100) < 0.01, sobra = tot > 100.005;
+  const f2 = adLoc.format(',.2~f');
+  const top = adEl('div', 'hs-c-vivo-top');
+  const est = adEl('span', 'hs-c-est ' + (ok ? 'is-ok' : sobra ? 'is-bad' : 'is-warn'), ok ? 'Listo: suma 100%' : sobra ? `Sobran ${f2(tot - 100)} puntos` : `Faltan ${f2(100 - tot)} puntos`);
+  top.append(adEl('span', null, 'Total asignado'), adEl('b', null, `${f2(tot)}%`), est);
+  const bar = adEl('div', 'hs-c-prog' + (ok ? ' is-ok' : sobra ? ' is-bad' : ''));
+  const d = AD.baseMoneda(e.moneda);
+  for (const f of e.filas.filter((x) => x.ticker && x.pct > 0)) {
+    const i = adEl('i'); i.style.width = `${Math.min(100, f.pct)}%`;
+    i.style.backgroundColor = (AD.GRUPOS.find((g) => g.id === AD.grupo(f.ticker, d)) || { color: 'var(--color-fg-muted)' }).color;
+    i.title = `${f.ticker} ${f2(f.pct)}%`; bar.appendChild(i);
+  }
+  const cls = new Map();
+  for (const f of e.filas.filter((x) => x.ticker && x.pct > 0)) { const g = AD.GRUPOS.find((x) => x.id === AD.grupo(f.ticker, d)); if (g) cls.set(g.nombre, (cls.get(g.nombre) || 0) + f.pct); }
+  const chips = adEl('div', 'hs-c-clases');
+  for (const g of AD.GRUPOS) if (cls.has(g.nombre)) { const c = adEl('span', 'hs-c-clase'); const sw = adEl('i'); sw.style.backgroundColor = g.color; c.append(sw, `${g.nombre} ${f2(cls.get(g.nombre))}%`); chips.appendChild(c); }
+  el.append(top, bar);
+  if (chips.childElementCount) el.appendChild(chips);
 });
 dash.draw('ad-errores', (el) => {
   const e = AD.ed;
@@ -144,6 +163,7 @@ dash.draw('ad-errores', (el) => {
   if (e && e.msg) el.appendChild(adEl('p', 'is-ok', e.msg));
 });
 
+AD.validarAdaptado = () => adValidar();
 function adValidar() {
   const e = AD.ed, err = [];
   if (!String(e.nombre || '').trim()) err.push('Ponle un nombre al portafolio.');
@@ -185,8 +205,12 @@ adAll('#ad-guardar').forEach((b) => b.addEventListener('click', async () => {
   try {
     await adEscribir(meses);
     e.meses = meses; e.mesSel = mes; e.msg = `Guardado: ${adMes(mes)} con ${pesos.length} ${pesos.length === 1 ? 'instrumento' : 'instrumentos'}.`;
-    adAll('#ad-moneda').forEach((s) => { s.disabled = true; });
-  } catch { e.errores = ['No se pudo guardar. Solo los editores del tablero pueden crear o modificar portafolios adaptados.']; }
+    b.disabled = false;
+    // guardado: se abre el detalle del portafolio
+    const id = e.id;
+    AD.ed = null; AD.pfDesde = null;
+    if (id && AD.verPortafolio) { AD.verPortafolio(`custom:${id}`); return; }
+  } catch { e.errores = ['No se pudo guardar. Solo los editores del tablero pueden crear o modificar portafolios custom.']; }
   b.disabled = false;
   adPintarMes();
   for (const n of ['ad-titulo', 'ad-meses', 'ad-errores']) dash.draw(n);
@@ -200,7 +224,7 @@ adAll('#ad-borrar-mes').forEach((b) => b.addEventListener('click', async () => {
     await adEscribir(meses);
     e.meses = meses; e.mesSel = meses.at(-1).mes; adCargarFilas();
     e.errores = []; e.msg = `Se borró ${adMes(mes)}.`;
-  } catch { e.errores = ['No se pudo borrar el mes. Solo los editores del tablero pueden modificar portafolios adaptados.']; }
+  } catch { e.errores = ['No se pudo borrar el mes. Solo los editores del tablero pueden modificar portafolios custom.']; }
   b.disabled = false;
   adPintarMes();
   for (const n of ['ad-meses', 'ad-filas', 'ad-total', 'ad-errores']) dash.draw(n);
@@ -247,7 +271,7 @@ dash.draw('adaptados', (el) => {
 AD.asignando = AD.asignando || {};
 const adAsig = (c) => { try { const a = typeof c.asignacion === 'string' ? JSON.parse(c.asignacion) : c.asignacion; return a && a.id ? a : null; } catch { return null; } };
 AD.asignacionDe = adAsig;
-AD.textoAsignacion = (c) => { const a = adAsig(c); return a ? `${a.nombre}${a.tipo === 'simulado' && a.perfil ? ` · Perfil ${a.perfil}` : ''} (${a.tipo === 'simulado' ? 'simulado' : 'adaptado'})` : null; };
+AD.textoAsignacion = (c) => { const a = adAsig(c); return a ? `${a.nombre}${a.tipo === 'simulado' && a.perfil ? ` · Perfil ${a.perfil}` : ''} (${a.tipo === 'simulado' ? 'Harry' : 'custom'})` : null; };
 
 // panel dentro de la tarjeta de la cartera: elige portafolio (y perfil si es simulado) y guarda
 AD.panelAsignar = (c, card, guardar) => {
@@ -259,9 +283,9 @@ AD.panelAsignar = (c, card, guardar) => {
   const lp = adEl('label', null, 'Portafolio');
   const sp = document.createElement('select'); sp.className = 'dash-select hs-input';
   sp.appendChild(new Option(`Elige un portafolio en ${c.moneda}…`, ''));
-  const og1 = document.createElement('optgroup'); og1.label = 'Simulados';
+  const og1 = document.createElement('optgroup'); og1.label = 'Hechos por Harry';
   for (const g of sims) og1.appendChild(new Option(g.nombre || 'Simulación sin nombre', `simulado|${g.id}`));
-  const og2 = document.createElement('optgroup'); og2.label = 'Adaptados';
+  const og2 = document.createElement('optgroup'); og2.label = 'Custom';
   for (const p of ads) og2.appendChild(new Option(p.nombre || 'Sin nombre', `adaptado|${p.id}`));
   if (sims.length) sp.appendChild(og1);
   if (ads.length) sp.appendChild(og2);
@@ -298,7 +322,7 @@ AD.panelAsignar = (c, card, guardar) => {
   };
   bt.append(ok, no);
   box.appendChild(bt);
-  if (!sims.length && !ads.length) box.appendChild(adEl('p', 'hs-note', `No hay portafolios en ${c.moneda}. Guarda una simulación o crea un portafolio adaptado en esa moneda.`));
+  if (!sims.length && !ads.length) box.appendChild(adEl('p', 'hs-note', `No hay portafolios en ${c.moneda}. Simula con Harry o arma un portafolio custom en esa moneda.`));
   if (st.err) box.appendChild(adEl('p', 'hs-note hs-down', st.err));
   card.appendChild(box);
 };
