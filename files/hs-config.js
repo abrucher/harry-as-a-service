@@ -191,3 +191,17 @@ try { window.HS.hashInicial = String(location.hash || '').replace(/^#/, ''); } c
     return box;
   };
 })(window.HS);
+
+// ---------- respuestas de los agentes: tablas y gráficos largos se recortan con opción de ver todo ----------
+(function (HS) {
+  HS.recortarGrafico = (gr, max = 15) => (gr && gr.barras && gr.barras.length > max ? { ...gr, titulo: `${gr.titulo} · ${max} de ${gr.barras.length}`, barras: gr.barras.slice(0, max) } : gr);
+  HS.recortarTabla = (wrap, max = 12) => {
+    const filas = [...wrap.querySelectorAll('tbody tr')];
+    if (filas.length <= max) return;
+    filas.slice(max).forEach((tr) => { tr.hidden = true; });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-link hs-pf-edit hs-tabla-mas';
+    b.textContent = `Ver las ${filas.length} filas`;
+    b.onclick = () => { filas.forEach((tr) => { tr.hidden = false; }); b.remove(); };
+    wrap.after(b);
+  };
+})(window.HS);

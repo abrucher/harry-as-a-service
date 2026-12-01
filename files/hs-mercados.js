@@ -723,10 +723,10 @@ function mzResultado(msg, pend) {
   if (msg.grafico) {
     const b = mzEl('div', 'hs-ag-res-b'); b.appendChild(mzEl('h4', null, msg.grafico.titulo));
     const c = mzEl('div', 'hs-msg-chart'); b.appendChild(c); box.appendChild(b);
-    pend.push(() => { if (msg.grafico.tipo === 'linea') mzLinea(c, msg.grafico, 220); else mzBarras(c, msg.grafico); });
+    pend.push(() => { if (msg.grafico.tipo === 'linea') mzLinea(c, msg.grafico, 220); else mzBarras(c, MZ.recortarGrafico(msg.grafico)); });
   }
   if (msg.matriz) { const b = mzEl('div', 'hs-ag-res-b'); b.appendChild(mzEl('h4', null, 'Matriz de correlación')); box.appendChild(b); pend.push(() => mzMatriz(b, msg.matriz)); }
-  if (msg.tabla && msg.tabla.rows.length) { const b = mzEl('div', 'hs-ag-res-b'); b.appendChild(mzEl('h4', null, 'Detalle')); b.appendChild(mzTablaEl(msg.tabla)); box.appendChild(b); }
+  if (msg.tabla && msg.tabla.rows.length) { const b = mzEl('div', 'hs-ag-res-b'); b.appendChild(mzEl('h4', null, 'Detalle')); const tw = mzTablaEl(msg.tabla); b.appendChild(tw); box.appendChild(b); MZ.recortarTabla(tw); }
   return box;
 }
 
@@ -755,6 +755,7 @@ function mzInicio(el) {
     acc.appendChild(b);
   }
   el.appendChild(acc);
+  if (MZ.pintarActividad) MZ.pintarActividad(el, 'mercados');
 }
 function mzAccion(a) {
   if (a.q) mzPreguntar(a.q);
@@ -782,6 +783,7 @@ dash.draw('chat', (el) => {
       for (const a of msg.acciones) { const bt = mzEl('button', 'hs-btn hs-small', a.label); bt.type = 'button'; bt.onclick = () => mzAccion(a); fila.appendChild(bt); }
       b.appendChild(fila);
     }
+    if (MZ.pintarAcciones && msg.visual) b.appendChild(MZ.pintarAcciones(msg, { agente: 'mercados', afectados: [] }, b, () => { MZ.chatScroll = false; dash.draw('chat'); }));
     el.appendChild(b);
   });
   if (MZ.pensando) {
@@ -850,7 +852,7 @@ dash.draw('mz-graf-ref', (el) => {
   mzLinea(el, { tipo: 'linea', fmt: 'pct', titulo: 'Índices de referencia, rentabilidad acumulada', series }, 240);
 });
 // acciones chilenas, ETF locales (Singular, en CLP) y ETF globales (en USD)
-MZ.grp = MZ.grp || { mes: 'acc', top: 'acc' };
+MZ.grp = MZ.grp || { mes: 'acc', top: 'acc', port: 'USD' };
 const MZ_GRP = { acc: 'acciones chilenas', loc: 'ETF locales', glo: 'ETF globales' };
 const mzDeGrupo = (u, g) => (g === 'glo' ? u.m === 'USD' : u.m === 'CLP' && (g === 'loc' ? /^CFI/.test(u.t) : !/^CFI/.test(u.t)));
 dash.draw('mz-graf-mes', (el) => {
@@ -871,14 +873,14 @@ dash.draw('mz-graf-top', (el) => {
 document.querySelectorAll('[data-mz-grp]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
   MZ.grp[g.dataset.mzGrp] = b.dataset.g;
   g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  dash.draw(g.dataset.mzGrp === 'mes' ? 'mz-graf-mes' : 'mz-graf-top');
+  dash.draw({ mes: 'mz-graf-mes', top: 'mz-graf-top', port: 'mz-graf-port' }[g.dataset.mzGrp]);
   if (typeof mzPintarAsk === 'function') mzPintarAsk();
 })));
 
 // rentabilidad histórica de los portafolios Harry y custom (composición actual, base 100)
 dash.draw('mz-graf-port', (el) => {
-  const items = MZ.pfItems ? MZ.pfItems().filter((x) => x.pesos && x.pesos.length) : [];
-  const series = items.map((x) => { const r = MZ.pfRend(x.pesos, x.moneda, 36); return r ? { nombre: `${x.nombre} (${x.moneda})`, pts: r.pts.map((p) => ({ mes: p.mes, v: p.v / 100 - 1 })) } : null; }).filter(Boolean);
+  const items = MZ.pfItems ? MZ.pfItems().filter((x) => x.pesos && x.pesos.length && x.moneda === MZ.grp.port).slice(0, 6) : [];
+  const series = items.map((x) => { const r = MZ.pfRend(x.pesos, x.moneda, 36); return r ? { nombre: x.nombre.replace(/ (USD|CLP)$/, ''), pts: r.pts.map((p) => ({ mes: p.mes, v: p.v / 100 - 1 })) } : null; }).filter(Boolean);
   if (!series.length) { mzCargando(el, items.length ? 'Cargando precios…' : 'Aún no hay portafolios con composición para comparar.'); return; }
   el.replaceChildren();
   mzLinea(el, { tipo: 'linea', fmt: 'pct', titulo: 'Rentabilidad de tus portafolios', series }, 240);

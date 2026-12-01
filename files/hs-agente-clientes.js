@@ -454,10 +454,11 @@ function agResultado(m, pend) {
   if (m.grafico && U.barras) {
     const b = agEl('div', 'hs-ag-res-b'); b.appendChild(agEl('h4', null, m.grafico.titulo));
     const c = agEl('div', 'hs-msg-chart'); b.appendChild(c); box.appendChild(b);
-    pend.push(() => { if (m.grafico.tipo === 'linea' && U.linea) U.linea(c, m.grafico, 220); else U.barras(c, m.grafico); });
+    if (m.grafico.barras && m.grafico.barras.length > 15) b.firstChild.textContent = AG.recortarGrafico(m.grafico).titulo;
+    pend.push(() => { if (m.grafico.tipo === 'linea' && U.linea) U.linea(c, m.grafico, 220); else U.barras(c, AG.recortarGrafico(m.grafico)); });
   }
   if (m.matriz && U.matriz) { const b = agEl('div', 'hs-ag-res-b'); b.appendChild(agEl('h4', null, 'Matriz de correlación')); box.appendChild(b); pend.push(() => U.matriz(b, m.matriz)); }
-  if (m.tabla && m.tabla.rows.length) { const b = agEl('div', 'hs-ag-res-b'); b.appendChild(agEl('h4', null, 'Detalle')); b.appendChild(agTablaEl(m.tabla)); box.appendChild(b); }
+  if (m.tabla && m.tabla.rows.length) { const b = agEl('div', 'hs-ag-res-b'); b.appendChild(agEl('h4', null, 'Detalle')); const tw = agTablaEl(m.tabla); b.appendChild(tw); box.appendChild(b); AG.recortarTabla(tw); }
   return box;
 }
 
@@ -509,6 +510,23 @@ function agInicio(el) {
     acc.appendChild(b);
   }
   el.appendChild(acc);
+  if (AG.pintarActividad) AG.pintarActividad(el, 'clientes');
+}
+
+// clientes que toca una respuesta: los de su tabla y los de sus botones, con motivo y cambio sugerido
+function agAfectados(msg) {
+  if (msg._af) return msg._af;
+  const base = agBase();
+  if (!base) return [];
+  const nombres = new Set((msg.tabla ? msg.tabla.rows : []).flat().map(String));
+  const ids = new Set((msg.acciones || []).filter((a) => a.cliente).map((a) => String(a.cliente)));
+  const fs = base.filter((f) => nombres.has(f.c.nombre) || ids.has(f.id));
+  msg._af = fs.map((f) => {
+    const h = agHallazgos(f, base)[0];
+    return { id: f.id, nombre: f.c.nombre, asesor: f.c.asesor, motivo: h ? h.txt : null, accion: h ? h.acc : null,
+      cambios: f.desal.map((d) => ({ de: d.port, a: `Harry ${f.c.perfil} ${d.moneda}` })) };
+  });
+  return msg._af;
 }
 
 dash.draw('ag-chat', (el) => {
@@ -528,6 +546,8 @@ dash.draw('ag-chat', (el) => {
       for (const a of msg.acciones) { const bt = agEl('button', 'hs-btn hs-small', a.label); bt.type = 'button'; bt.onclick = () => agAccion(a); fila.appendChild(bt); }
       b.appendChild(fila);
     }
+    const af = agAfectados(msg);
+    if (AG.pintarAcciones && (msg.visual || af.length)) b.appendChild(AG.pintarAcciones(msg, { agente: 'clientes', afectados: af }, b, () => { AG.agScroll = false; dash.draw('ag-chat'); }));
     el.appendChild(b);
   });
   if (AG.agPensando) {

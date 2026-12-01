@@ -1,9 +1,9 @@
 // ---------- navegación de la plataforma: inicio, portafolios y simulador ----------
 const NV = window.HS;
 const nvAll = (sel) => document.querySelectorAll(sel);
-const NV_VISTAS = ['inicio', 'portafolios', 'simulador', 'custom', 'portafolio', 'clientes', 'cliente', 'mercados'];
-const NV_MENU = { simulador: 'portafolios', custom: 'portafolios', portafolio: 'portafolios', cliente: 'clientes' };
-const NV_DIBUJOS = { inicio: ['fecha-hoy', 'saludo', 'home-alertas', 'home-n', 'home-cli', 'home-port', 'home-recientes', 'home-clientes'], portafolios: ['pf-resumen', 'pf-lista'], portafolio: ['pf-bc', 'pf-detalle'], clientes: ['cli-resumen', 'clientes-lista', 'ag-chat'], cliente: ['cli-bc', 'cli-head', 'cli-kpis', 'cli-carteras', 'cli-ports'], mercados: ['mz-corte', 'mz-resumen', 'mz-graf-ref', 'mz-graf-mes', 'mz-graf-top', 'mz-graf-port', 'chat'] };
+const NV_VISTAS = ['inicio', 'portafolios', 'simulador', 'custom', 'portafolio', 'clientes', 'cliente', 'mercados', 'campanas', 'campana', 'campana-nueva'];
+const NV_MENU = { simulador: 'portafolios', custom: 'portafolios', portafolio: 'portafolios', cliente: 'clientes', campana: 'campanas', 'campana-nueva': 'campanas' };
+const NV_DIBUJOS = { campanas: ['cp-resumen', 'cp-lista', 'cp-chat'], campana: ['cp-bc', 'cp-detalle'], 'campana-nueva': ['cp-segmentos', 'cp-audiencia', 'cp-mensaje', 'cp-revision', 'cp-chat'], inicio: ['fecha-hoy', 'saludo', 'home-alertas', 'home-n', 'home-cli', 'home-port', 'home-recientes', 'home-clientes'], portafolios: ['pf-resumen', 'pf-lista'], portafolio: ['pf-bc', 'pf-detalle'], clientes: ['cli-resumen', 'clientes-lista', 'ag-chat'], cliente: ['cli-bc', 'cli-ficha'], mercados: ['mz-corte', 'mz-resumen', 'mz-graf-ref', 'mz-graf-mes', 'mz-graf-top', 'mz-graf-port', 'chat'] };
 NV.vista = 'inicio';
 NV.simNombre = NV.simNombre || null;
 
@@ -85,7 +85,7 @@ dash.draw('home-n', (el) => {
 // al abrir se parte en inicio (o en portafolios si el enlace lo trae): una simulación sin terminar no se recupera
 let nvHash = '';
 nvHash = NV.hashInicial || '';
-nvIr(['portafolios', 'clientes', 'mercados'].includes(nvHash) ? nvHash : 'inicio', { scroll: false, reemplazar: true });
+nvIr(['portafolios', 'clientes', 'mercados', 'campanas'].includes(nvHash) ? nvHash : 'inicio', { scroll: false, reemplazar: true });
 
 // atrás / adelante: el simulador y la ficha de cliente necesitan su contexto; sin él se vuelve a su sección
 window.addEventListener('popstate', () => {
@@ -94,6 +94,8 @@ window.addEventListener('popstate', () => {
   if (v === 'cliente' && !NV.clienteSel) v = 'clientes';
   if (v === 'portafolio' && !NV.pfSel) v = 'portafolios';
   if (v === 'custom' && !NV.ed) v = 'portafolios';
+  if (v === 'campana' && !NV.cpSel) v = 'campanas';
+  if (v === 'campana-nueva' && !NV.cp) v = 'campanas';
   if (v === 'simulador' && !NV.draft) v = 'portafolios';
   if (v !== NV.vista) nvIr(v, { hist: false });
 });
