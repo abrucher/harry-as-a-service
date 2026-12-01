@@ -7,8 +7,6 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const filesDir = path.join(root, 'files');
 const port = Number(process.env.PORT) || 4173;
-// La simulación de la página tarda más de 30s. API Gateway responde 503 al llegar a ese tope,
-// así que el motor usable es el local: python -m src.local_server (POST /moto_harry en el puerto 8080).
 const motoUrl = process.env.HARRY_MOTO_URL || 'http://127.0.0.1:8080/moto_harry';
 
 const types = {
