@@ -160,7 +160,7 @@
   }
 
   root.dash = {
-    colors: ['#1f8a4c', '#2f6fed', '#c47b2b', '#7a4e9a', '#0e7490', '#b4536a'],
+    colors: ['#25d16a', '#4849f8', '#69748e', '#166537', '#a0b0ff', '#332aa9'],
     calc(name, spec) {
       calcs.set(name, spec);
       dirty.add(name);
