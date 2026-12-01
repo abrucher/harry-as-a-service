@@ -212,7 +212,7 @@ dash.draw('adaptados', (el) => {
   const r = dash.data('adaptados');
   if (r.status !== 'ok') { el.appendChild(adEl('p', 'hs-note', r.status === 'loading' ? 'Cargando…' : 'No se pudieron cargar los portafolios adaptados.')); return; }
   const lista = (Array.isArray(r.data) ? r.data : []).slice().sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
-  if (!lista.length) { el.appendChild(adEl('p', 'hs-note', 'Aún no hay portafolios adaptados. Crea el primero con «+ Nuevo adaptado».')); return; }
+  if (!lista.length) { el.appendChild(AD.vacio({ icono: 'adaptado', titulo: 'Aún no hay portafolios adaptados', texto: 'Arma uno con el % de cada instrumento, mes a mes.', boton: { texto: 'Nuevo adaptado', accion: () => adAbrir(null, 'nuevo') } })); return; }
   const grid = adEl('div', 'hs-ad-lista');
   for (const p of lista) {
     const meses = adMesesDe(p), ult = meses.at(-1);
@@ -235,7 +235,7 @@ dash.draw('adaptados', (el) => {
     }
     const acc = adEl('div', 'hs-ad-acc');
     const ed = adEl('button', 'hs-btn hs-small', 'Modificar mes'); ed.type = 'button'; ed.disabled = !ult; ed.onclick = () => adAbrir(p, 'editar');
-    const nu = adEl('button', 'hs-btn hs-small', '+ Agregar mes'); nu.type = 'button'; nu.onclick = () => adAbrir(p, 'nuevo');
+    const nu = adEl('button', 'hs-btn hs-small'); nu.append(AD.icono('mas'), document.createTextNode('Agregar mes')); nu.type = 'button'; nu.onclick = () => adAbrir(p, 'nuevo');
     acc.append(ed, nu);
     card.appendChild(acc);
     grid.appendChild(card);

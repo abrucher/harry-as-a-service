@@ -155,3 +155,38 @@ dash.calc('sim_clases', {
     return [...acc].map(([k, v]) => { const [mes, perfil, clase] = k.split('|'); return { mes, perfil, clase, peso: Math.round(v * 1e6) / 1e6 }; });
   },
 });
+
+// la sección pedida en el link, leída antes de que el simulador cambie el hash al cargar
+try { window.HS.hashInicial = String(location.hash || '').replace(/^#/, ''); } catch { window.HS.hashInicial = ''; }
+
+// ---------- íconos de línea y estados vacíos compartidos ----------
+(function (HS) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const ICONOS = {
+    mas: ['M12 5v14M5 12h14'],
+    simulacion: ['M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z', 'M14 2.5A7.5 7.5 0 0 1 21.5 10H14z'],
+    adaptado: ['M4 6h16', 'M4 12h10', 'M4 18h6', 'M17 15v6', 'M14 18h6'],
+  };
+  HS.icono = (nombre) => {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'hs-ico'); svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    for (const d of ICONOS[nombre] || []) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); }
+    return svg;
+  };
+  // { icono, titulo, texto, boton: { texto, accion } }
+  HS.vacio = ({ icono, titulo, texto, boton }) => {
+    const box = document.createElement('div'); box.className = 'hs-empty';
+    const ico = document.createElement('span'); ico.className = 'hs-empty-ico'; ico.appendChild(HS.icono(icono));
+    const t = document.createElement('b'); t.textContent = titulo;
+    const p = document.createElement('span'); p.className = 'hs-note'; p.textContent = texto;
+    box.append(ico, t, p);
+    if (boton) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hs-btn hs-small';
+      b.append(HS.icono('mas'), document.createTextNode(boton.texto));
+      b.addEventListener('click', boton.accion);
+      box.appendChild(b);
+    }
+    return box;
+  };
+})(window.HS);

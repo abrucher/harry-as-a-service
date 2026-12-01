@@ -1,4 +1,4 @@
-// ---------- inteligencia de mercados: chat con reglas sobre precios y clientes (sin IA) ----------
+// ---------- mercados: chat con reglas sobre precios y clientes (sin IA) ----------
 const MZ = window.HS;
 MZ.chat = MZ.chat || [];
 const mzEl = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -553,7 +553,7 @@ MZ.responder = mzResponder;
 function mzPasos(t, r) {
   if (r.pasos && r.pasos.length) {
     const piezas = [r.grafico ? 'gráfico' : null, r.matriz ? 'matriz' : null, r.tabla && r.tabla.rows.length ? 'tabla' : null].filter(Boolean);
-    return piezas.length ? r.pasos.concat([`Armé ${piezas.join(', ')} en el lienzo`]) : r.pasos.slice();
+    return piezas.length ? r.pasos.concat([`Armé ${piezas.join(', ')}`]) : r.pasos.slice();
   }
   const n = mzNorm(t);
   let univ = []; try { univ = mzUniverso(); } catch { univ = []; }
@@ -571,7 +571,7 @@ function mzPasos(t, r) {
   if (clis.length && !tks.length) pasos.push(`Cliente: ${clis[0].nombre}`);
   if (acc && !/cliente/.test(acc)) pasos.push(`Período: ${mzPeriodo(t, /caída|correlación/.test(acc) ? 36 : 12).txt.replace(/^en /, '')}`);
   const piezas = [r.grafico ? 'gráfico' : null, r.matriz ? 'matriz' : null, r.tabla && r.tabla.rows.length ? 'tabla' : null].filter(Boolean);
-  if (piezas.length) pasos.push(`Armé ${piezas.join(', ')} en el lienzo`);
+  if (piezas.length) pasos.push(`Armé ${piezas.join(', ')}`);
   return pasos;
 }
 function mzPreguntar(q) {
@@ -586,9 +586,8 @@ function mzPreguntar(q) {
     try { r = mzResponder(t); } catch (e) { r = { texto: ['No pude calcular esa respuesta. Prueba con otra forma de preguntar.'] }; }
     const visual = !!(r.grafico || r.matriz || (r.tabla && r.tabla.rows.length));
     MZ.chat.push({ rol: 'harry', pregunta: t, visual, ...r, pasos: mzPasos(t, r) });
-    if (visual) MZ.sel = MZ.chat.length - 1;
     MZ.pensando = false; MZ.chatScroll = true;
-    dash.draw('chat'); dash.draw('mz-lienzo');
+    dash.draw('chat');
   }, 550);
 }
 MZ.preguntar = mzPreguntar;
@@ -628,11 +627,10 @@ document.querySelectorAll('#hs-chat-q').forEach((inp) => inp.addEventListener('k
   ev.preventDefault();
   if (inp.form) inp.form.requestSubmit();
 }));
-document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => mzPreguntar(b.dataset.q)));
-document.querySelectorAll('#hs-chat-limpiar').forEach((b) => b.addEventListener('click', () => { MZ.chat = []; MZ.sel = null; dash.draw('chat'); dash.draw('mz-lienzo'); }));
+document.querySelectorAll('#hs-chat-limpiar').forEach((b) => b.addEventListener('click', () => { MZ.chat = []; dash.draw('chat'); const q = document.querySelector('#hs-chat-q'); if (q) q.focus(); }));
 
 function mzLinea(el, g, alto) {
-  const W = Math.max(260, el.clientWidth), H = alto || 220, m = { t: 10, r: 70, b: 26, l: 40 };
+  const W = Math.max(260, el.clientWidth), H = alto || 220, m = { t: 10, r: 10 + 7.5 * d3.max(g.series, (s) => `${s.nombre.replace(/\.SN$/, '')} 0000`.length), b: 26, l: 40 };
   const meses = [...new Set(g.series.flatMap((s) => s.pts.map((p) => p.mes)))].sort();
   const vals = g.series.flatMap((s) => s.pts.map((p) => p.v));
   const y = d3.scaleLinear().domain(d3.extent(vals)).nice().range([H - m.b, m.t]);
@@ -713,60 +711,23 @@ function mzTablaEl(t) {
   sc.appendChild(tb);
   return sc;
 }
-const mzCabeza = (txt) => { const h = mzEl('div', 'hs-mz-who'); h.append(mzEl('span', 'hs-mz-av', 'H'), mzEl('b', null, txt || 'Harry')); return h; };
+const MZ_SPARK = '<svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
+const mzSvg = (html) => { const s = mzEl('span'); s.innerHTML = html; return s.firstChild; };
+const mzCabeza = () => { const h = mzEl('div', 'hs-mz-who'); const av = mzEl('span', 'hs-mz-av hs-ag-mini'); av.appendChild(mzSvg(MZ_SPARK)); h.append(av, mzEl('b', null, 'Harry Mercados')); return h; };
 
-// ---------- panel de chat (columna derecha) ----------
-dash.draw('chat', (el) => {
-  el.replaceChildren();
-  dash.data('guardadas'); dash.data('cli_totales'); dash.data('clientes');
-  const intro = mzEl('div', 'hs-msg is-harry');
-  intro.appendChild(mzCabeza());
-  intro.appendChild(mzEl('p', null, 'Pregúntame por instrumentos, el mercado, tus clientes, tus simulaciones o cómo usar la plataforma.'));
-  el.appendChild(intro);
-  MZ.chat.forEach((msg, i) => {
-    if (msg.rol === 'yo') { const b = mzEl('div', 'hs-msg is-yo'); b.appendChild(mzEl('p', null, msg.texto)); el.appendChild(b); return; }
-    const b = mzEl('div', 'hs-msg is-harry' + (i === MZ.sel ? ' is-sel' : ''));
-    b.appendChild(mzCabeza());
-    if (msg.pasos && msg.pasos.length) {
-      const ul = mzEl('ul', 'hs-mz-pasos');
-      for (const p of msg.pasos) ul.appendChild(mzEl('li', null, p));
-      b.appendChild(ul);
-    }
-    for (const p of msg.texto || []) b.appendChild(mzEl('p', null, p));
-    if (msg.acciones && msg.acciones.length) {
-      const fila = mzEl('div', 'hs-mz-acc');
-      fila.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
-      for (const a of msg.acciones) {
-        const bt = mzEl('button', 'hs-btn hs-small', a.label); bt.type = 'button';
-        bt.onclick = () => {
-          if (a.q) mzPreguntar(a.q);
-          else if (a.nueva && MZ.nueva) MZ.nueva();
-          else if (a.abrir && MZ.abrir) MZ.abrir(a.abrir);
-          else if (a.cliente && MZ.verCliente) MZ.verCliente(a.cliente);
-          else if (a.vista && MZ.ir) MZ.ir(a.vista);
-        };
-        fila.appendChild(bt);
-      }
-      b.appendChild(fila);
-    }
-    if (msg.visual) {
-      const v = mzEl('button', 'hs-link hs-mz-ver', i === MZ.sel ? 'En el lienzo' : 'Ver en el lienzo →'); v.type = 'button';
-      v.disabled = i === MZ.sel;
-      v.onclick = () => { MZ.sel = i; dash.draw('chat'); dash.draw('mz-lienzo'); };
-      b.appendChild(v);
-    }
-    el.appendChild(b);
-  });
-  if (MZ.pensando) {
-    const b = mzEl('div', 'hs-msg is-harry is-pensando');
-    b.appendChild(mzCabeza());
-    const p = mzEl('p', 'hs-mz-think'); p.append('Analizando datos', mzEl('span', 'hs-dots')); b.appendChild(p);
-    el.appendChild(b);
+// resultado de un análisis, dentro de la conversación
+function mzResultado(msg, pend) {
+  const box = mzEl('div', 'hs-ag-res');
+  if (msg.grafico) {
+    const b = mzEl('div', 'hs-ag-res-b'); b.appendChild(mzEl('h4', null, msg.grafico.titulo));
+    const c = mzEl('div', 'hs-msg-chart'); b.appendChild(c); box.appendChild(b);
+    pend.push(() => { if (msg.grafico.tipo === 'linea') mzLinea(c, msg.grafico, 220); else mzBarras(c, msg.grafico); });
   }
-  if (MZ.chatScroll) { MZ.chatScroll = false; el.scrollTop = el.scrollHeight; }
-});
+  if (msg.matriz) { const b = mzEl('div', 'hs-ag-res-b'); b.appendChild(mzEl('h4', null, 'Matriz de correlación')); box.appendChild(b); pend.push(() => mzMatriz(b, msg.matriz)); }
+  if (msg.tabla && msg.tabla.rows.length) { const b = mzEl('div', 'hs-ag-res-b'); b.appendChild(mzEl('h4', null, 'Detalle')); b.appendChild(mzTablaEl(msg.tabla)); box.appendChild(b); }
+  return box;
+}
 
-// ---------- lienzo (columna principal) ----------
 const MZ_EJEMPLOS = [
   ['Rentabilidad', 'Compara SPYM, QQQM y AGG en 3 años'],
   ['Riesgo', 'Volatilidad de VAPORES, CAP y SQM en 12 meses'],
@@ -775,60 +736,148 @@ const MZ_EJEMPLOS = [
   ['Mercado', '¿Cómo le fue al mercado el último mes?'],
   ['Clientes', 'Resumen de Inversiones Los Andes'],
 ];
-// preguntas de ejemplo también bajo cada análisis, para seguir explorando
-function mzOtras(el) {
-  const ul = mzEl('div', 'hs-mz-prev-l');
-  for (const [, q] of MZ_EJEMPLOS.slice(0, 4)) {
-    const b = mzEl('button', 'hs-chip', q); b.type = 'button';
+
+// pantalla inicial del agente: acciones sugeridas
+function mzInicio(el) {
+  const intro = mzEl('div', 'hs-ag-intro');
+  intro.append(mzEl('h3', null, '¿Qué quieres analizar?'), mzEl('p', 'hs-note', 'Analizo precios, rentabilidades, riesgo y correlaciones de instrumentos en USD y CLP, y también tus clientes.'));
+  el.appendChild(intro);
+  el.appendChild(mzEl('p', 'hs-ag-label', 'Acciones sugeridas'));
+  const acc = mzEl('div', 'hs-ag-acciones');
+  for (const [k, q] of MZ_EJEMPLOS) {
+    const b = mzEl('button', 'hs-ag-accion'); b.type = 'button';
+    const ico = mzEl('span', 'hs-ag-accion-ico'); ico.appendChild(mzSvg(MZ_SPARK));
+    const tx = mzEl('span', 'hs-ag-accion-t'); tx.append(mzEl('small', null, k), mzEl('span', null, q));
+    b.append(ico, tx, mzSvg('<svg class="hs-ico hs-ag-accion-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>'));
     b.onclick = () => mzPreguntar(q);
-    ul.appendChild(b);
+    acc.appendChild(b);
   }
-  el.appendChild(ul);
+  el.appendChild(acc);
 }
-dash.draw('mz-lienzo', (el) => {
+function mzAccion(a) {
+  if (a.q) mzPreguntar(a.q);
+  else if (a.nueva && MZ.nueva) MZ.nueva();
+  else if (a.abrir && MZ.abrir) MZ.abrir(a.abrir);
+  else if (a.cliente && MZ.verCliente) MZ.verCliente(a.cliente);
+  else if (a.vista && MZ.ir) MZ.ir(a.vista);
+}
+
+// ---------- conversación con Harry Mercados (panel lateral) ----------
+dash.draw('chat', (el) => {
   el.replaceChildren();
-  const m = MZ.sel != null ? MZ.chat[MZ.sel] : null;
-  if (!m) {
-    const v = mzEl('div', 'hs-card hs-mz-empty');
-    v.append(mzEl('h2', null, '¿Qué quieres analizar?'));
-    const g = mzEl('div', 'hs-mz-ej');
-    for (const [k, q] of MZ_EJEMPLOS) {
-      const b = mzEl('button', 'hs-mz-ej-i'); b.type = 'button';
-      b.append(mzEl('b', null, q));
-      b.onclick = () => mzPreguntar(q);
-      g.appendChild(b);
+  dash.data('guardadas'); dash.data('cli_totales'); dash.data('clientes');
+  const pend = [];
+  if (!MZ.chat.length && !MZ.pensando) mzInicio(el);
+  MZ.chat.forEach((msg) => {
+    if (msg.rol === 'yo') { const b = mzEl('div', 'hs-msg is-yo'); b.appendChild(mzEl('p', null, msg.texto)); el.appendChild(b); return; }
+    const b = mzEl('div', 'hs-msg is-harry');
+    b.appendChild(mzCabeza());
+    if (msg.pasos && msg.pasos.length) { const ul = mzEl('ul', 'hs-mz-pasos'); for (const p of msg.pasos) ul.appendChild(mzEl('li', null, p)); b.appendChild(ul); }
+    for (const p of msg.texto || []) b.appendChild(mzEl('p', null, p));
+    if (msg.visual) b.appendChild(mzResultado(msg, pend));
+    if (msg.acciones && msg.acciones.length) {
+      const fila = mzEl('div', 'hs-mz-acc');
+      for (const a of msg.acciones) { const bt = mzEl('button', 'hs-btn hs-small', a.label); bt.type = 'button'; bt.onclick = () => mzAccion(a); fila.appendChild(bt); }
+      b.appendChild(fila);
     }
-    v.appendChild(g);
-    el.appendChild(v);
-    return;
+    el.appendChild(b);
+  });
+  if (MZ.pensando) {
+    const b = mzEl('div', 'hs-msg is-harry is-pensando');
+    b.appendChild(mzCabeza());
+    const p = mzEl('p', 'hs-mz-think'); p.append('Analizando datos de mercado', mzEl('span', 'hs-dots')); b.appendChild(p);
+    el.appendChild(b);
   }
-  const card = mzEl('article', 'hs-card hs-mz-res');
-  const head = mzEl('div', 'hs-mz-res-head');
-  head.append(mzEl('h2', null, m.pregunta || ''));
-  card.appendChild(head);
-  for (const p of m.texto || []) card.appendChild(mzEl('p', 'hs-mz-txt', p));
-  el.appendChild(card);
-  if (m.grafico) {
-    const g = mzEl('div', 'hs-mz-graf');
-    g.appendChild(mzEl('h3', null, m.grafico.titulo));
-    const box = mzEl('div', 'hs-msg-chart');
-    g.appendChild(box); card.appendChild(g);
-    if (m.grafico.tipo === 'linea') mzLinea(box, m.grafico, 300); else mzBarras(box, m.grafico);
+  if (el.offsetParent) pend.forEach((f) => { try { f(); } catch (e) { console.error('chat', e); } });
+  if (MZ.chatScroll) { MZ.chatScroll = false; el.scrollTop = el.scrollHeight; }
+});
+
+// ---------- resumen y gráficos de la sección ----------
+const mzMes1 = (u) => { if (!u) return null; const i = mzUlt(u); const r = mzMetricas(u, [Math.max(0, i - 1), i]); return r && r.n === 1 ? r : null; };
+const MZ_ICO = {
+  usd: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z"/>',
+  clp: '<path d="M4 20h16"/><path d="M5 10h14"/><path d="M12 4l7 4H5z"/><path d="M7 10v7M12 10v7M17 10v7"/>',
+  amp: '<path d="M4 20h16"/><path d="M6 16V12"/><path d="M10 16V9"/><path d="M14 16V6"/><path d="M18 16V10"/>',
+  best: '<path d="M12 4l2.3 4.8 5.2.7-3.8 3.6.9 5.2L12 15.8l-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z"/>',
+};
+dash.draw('mz-corte', (el) => {
+  const u = mzUniverso().find((x) => x.t === 'SPYM');
+  el.textContent = u ? `Datos al cierre de ${mzMes(u.pr.meses.at(-1))}` : 'Cargando precios…';
+});
+dash.draw('mz-resumen', (el) => {
+  el.replaceChildren();
+  const univ = mzUniverso();
+  const get = (t) => univ.find((u) => u.t === t);
+  const spy = mzMes1(get('SPYM')), ipsa = mzMes1(get('CFIETFIPSA'));
+  const ms = univ.map(mzMes1).filter(Boolean);
+  const sube = ms.filter((x) => x.tot > 0).length;
+  const best = ms.length ? ms.slice().sort((a, b) => b.tot - a.tot)[0] : null;
+  const mes = spy ? mzMes(spy.ultimo.mes) : '';
+  const items = [
+    ['usd', spy ? mzSigno(spy.tot) : '—', spy && spy.tot < 0, 'S&P 500 (SPYM)', 'Compara SPYM, QQQM y AGG en 12 meses'],
+    ['clp', ipsa ? mzSigno(ipsa.tot) : '—', ipsa && ipsa.tot < 0, 'IPSA (CFIETFIPSA)', 'Ranking de acciones chilenas este año'],
+    ['amp', ms.length ? `${sube} de ${ms.length}` : '—', false, 'Instrumentos al alza', '¿Cómo le fue al mercado el último mes?'],
+    ['best', best ? mzSigno(best.tot) : '—', false, best ? `Mejor del mes: ${best.t.replace(/\.SN$/, '')}` : 'Mejor del mes', best ? `Volatilidad de ${best.t.replace(/\.SN$/, '')} en 12 meses` : 'Ranking de instrumentos en 12 meses'],
+  ];
+  for (const [ico, num, neg, label, q] of items) {
+    const b = mzEl('button', 'hs-res-i'); b.type = 'button';
+    b.title = `Preguntar a Harry Mercados: ${q}`;
+    const i = mzEl('span', 'hs-res-ico'); i.setAttribute('aria-hidden', 'true');
+    i.appendChild(mzSvg(`<svg viewBox="0 0 24 24" focusable="false">${MZ_ICO[ico]}</svg>`));
+    const t = mzEl('span', 'hs-res-t'); t.append(mzEl('b', neg ? 'is-neg' : null, num), mzEl('span', null, label));
+    b.append(i, t, mzSvg('<svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>'));
+    b.onclick = () => MZ.abrirMercados(q);
+    el.appendChild(b);
   }
-  if (m.matriz) { const g = mzEl('div', 'hs-mz-graf'); g.appendChild(mzEl('h3', null, 'Matriz de correlación')); card.appendChild(g); mzMatriz(g, m.matriz); }
-  if (m.tabla && m.tabla.rows.length) { const g = mzEl('div', 'hs-mz-graf'); g.appendChild(mzEl('h3', null, 'Detalle')); g.appendChild(mzTablaEl(m.tabla)); card.appendChild(g); }
-  const prev = MZ.chat.map((x, i) => ({ x, i })).filter((o) => o.x.rol === 'harry' && o.x.visual && o.i !== MZ.sel).reverse();
-  if (prev.length) {
-    const h = mzEl('div', 'hs-card hs-mz-prev');
-    h.appendChild(mzEl('h3', null, 'Análisis anteriores'));
-    const ul = mzEl('div', 'hs-mz-prev-l');
-    for (const o of prev) {
-      const b = mzEl('button', 'hs-chip', o.x.pregunta); b.type = 'button';
-      b.onclick = () => { MZ.sel = o.i; dash.draw('chat'); dash.draw('mz-lienzo'); };
-      ul.appendChild(b);
-    }
-    h.appendChild(ul);
-    el.appendChild(h);
-  }
-  mzOtras(el);
+});
+const mzCargando = (el, txt) => { el.replaceChildren(mzEl('p', 'hs-note', txt || 'Cargando precios…')); };
+dash.draw('mz-graf-ref', (el) => {
+  const univ = mzUniverso();
+  const series = ['CFIETFIPSA', 'SPYM'].map((tk) => univ.find((u) => u.t === tk)).filter(Boolean).map((u) => {
+    const r = mzMetricas(u, mzRango(u.pr, { meses: 12 }));
+    return r ? { nombre: u.t, pts: r.pts.map((p) => ({ mes: p.mes, v: (p.v / r.pts[0].v) * 100 })) } : null;
+  }).filter(Boolean);
+  if (!series.length) { mzCargando(el); return; }
+  el.replaceChildren();
+  mzLinea(el, { tipo: 'linea', titulo: 'Índices de referencia, base 100', series }, 240);
+});
+dash.draw('mz-graf-mes', (el) => {
+  const univ = mzUniverso();
+  if (!univ.length) { mzCargando(el); return; }
+  const r = mzRespMercado('mercado', univ);
+  el.replaceChildren();
+  if (r.grafico) mzBarras(el, r.grafico); else mzCargando(el, r.texto[0]);
+});
+dash.draw('mz-graf-top', (el) => {
+  const univ = mzUniverso();
+  if (!univ.length) { mzCargando(el); return; }
+  const r = mzRespRanking('ranking 12 meses', univ);
+  el.replaceChildren();
+  if (r.grafico) mzBarras(el, r.grafico); else mzCargando(el, r.texto[0]);
+});
+
+// ---------- panel de Harry Mercados: botón flotante, resumen y gráficos ----------
+function mzPanel(abrir) {
+  const p = document.querySelector('#mz-panel'), fab = document.querySelector('#mz-fab');
+  if (!p) return;
+  p.hidden = !abrir;
+  if (fab) fab.setAttribute('aria-expanded', String(abrir));
+  document.querySelectorAll('#mercados').forEach((s) => s.classList.toggle('is-agente', abrir));
+  if (abrir) {
+    MZ.chatScroll = MZ.chat.length > 0;
+    dash.draw('chat');
+    requestAnimationFrame(() => { const q = document.querySelector('#hs-chat-q'); if (q) q.focus(); });
+  } else if (fab) fab.focus();
+  // los gráficos se ajustan al nuevo ancho
+  requestAnimationFrame(() => ['mz-graf-ref', 'mz-graf-mes', 'mz-graf-top'].forEach((d) => dash.draw(d)));
+}
+MZ.abrirMercados = (q) => { mzPanel(true); if (q) mzPreguntar(q); };
+document.querySelectorAll('#mz-fab').forEach((b) => b.addEventListener('click', () => mzPanel(true)));
+document.querySelectorAll('#mz-cerrar').forEach((b) => b.addEventListener('click', () => mzPanel(false)));
+document.querySelectorAll('[data-mz-q]').forEach((b) => b.addEventListener('click', () => MZ.abrirMercados(b.dataset.mzQ)));
+document.querySelectorAll('#home-harry').forEach((b) => b.addEventListener('click', () => { if (MZ.ir) MZ.ir('mercados'); MZ.abrirMercados(); }));
+document.addEventListener('keydown', (e) => {
+  const p = document.querySelector('#mz-panel');
+  const sec = p && p.closest('.hs-vista');
+  if (e.key === 'Escape' && p && !p.hidden && sec && !sec.hidden) mzPanel(false);
 });
