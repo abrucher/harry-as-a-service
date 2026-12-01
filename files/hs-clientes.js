@@ -103,10 +103,17 @@ dash.draw('clientes-lista', (el) => {
   const head = czEl('div', 'hs-cli-row hs-cli-headrow');
   ['Cliente', 'Perfil de riesgo', 'Portafolios', 'AUM', 'Rent. 12 meses', 'Alertas', ''].forEach((x, i) => head.appendChild(czEl('span', i === 3 || i === 4 ? 'hs-r' : null, x)));
   const ul = czEl('ul', 'hs-cli-list');
-  for (const c of cl.slice().sort((a, b) => String(a.cliente_id).localeCompare(String(b.cliente_id)))) {
+  const aum = (c) => { const f = info.get(String(c.cliente_id)); return f ? f.eq : 0; };
+  // asesores para el filtro
+  document.querySelectorAll('#cli-asesor').forEach((s) => {
+    const v = s.value; const as = [...new Set(cl.map((c) => c.asesor).filter(Boolean))].sort();
+    s.replaceChildren(new Option('Todos los asesores', ''), ...as.map((a) => new Option(a, a))); s.value = v;
+  });
+  for (const c of cl.slice().sort((a, b) => aum(b) - aum(a))) {
     const id = String(c.cliente_id);
     const f = info.get(id);
     const li = czEl('li', 'hs-cli-row');
+    li.dataset.asesor = c.asesor || '';
     li.dataset.q = `${c.nombre} ${c.tipo || ''} ${c.perfil || ''} ${c.asesor || ''}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const quien = czEl('div', 'hs-cli-who');
     const tx = czEl('div', 'hs-cli-who-t');
@@ -140,19 +147,34 @@ dash.draw('clientes-lista', (el) => {
     ul.appendChild(li);
   }
   const vacio = czEl('p', 'hs-note hs-cli-nada', 'Ningún cliente coincide con la búsqueda.'); vacio.hidden = true;
-  el.append(head, ul, vacio);
+  const mas = czEl('button', 'hs-btn hs-small hs-cli-mas'); mas.type = 'button';
+  mas.onclick = () => { CZ.cliPag = (CZ.cliPag || 20) + 20; czFiltrar(); };
+  el.append(head, ul, vacio, mas);
   czFiltrar();
 });
 
 // búsqueda en la base de clientes
+// filtros (texto y asesor) y páginas de 20: primero los de mayor AUM
+CZ.cliPag = CZ.cliPag || 20;
 function czFiltrar() {
-  const inp = document.querySelector('#cli-buscar');
+  const inp = document.querySelector('#cli-buscar'), sel = document.querySelector('#cli-asesor');
   const q = inp ? inp.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim() : '';
+  const as = sel ? sel.value : '';
   let n = 0;
-  document.querySelectorAll('#lista-clientes .hs-cli-list > li').forEach((li) => { const ok = !q || li.dataset.q.includes(q); li.hidden = !ok; if (ok) n++; });
+  document.querySelectorAll('#lista-clientes .hs-cli-list > li').forEach((li) => {
+    const ok = (!q || li.dataset.q.includes(q)) && (!as || li.dataset.asesor === as);
+    if (ok) n++;
+    li.hidden = !ok || n > CZ.cliPag;
+  });
   document.querySelectorAll('#lista-clientes .hs-cli-nada').forEach((p) => { p.hidden = n > 0; });
+  document.querySelectorAll('#lista-clientes .hs-cli-mas').forEach((b) => {
+    const resto = n - CZ.cliPag;
+    b.hidden = resto <= 0;
+    b.textContent = `Mostrar ${Math.min(20, resto)} más · ${n} ${n === 1 ? 'cliente' : 'clientes'} en total`;
+  });
 }
-document.querySelectorAll('#cli-buscar').forEach((i) => i.addEventListener('input', czFiltrar));
+document.querySelectorAll('#cli-buscar').forEach((i) => i.addEventListener('input', () => { CZ.cliPag = 20; czFiltrar(); }));
+document.querySelectorAll('#cli-asesor').forEach((s) => s.addEventListener('change', () => { CZ.cliPag = 20; czFiltrar(); }));
 
 // ---------- detalle del cliente ----------
 const czCliente = () => { const cl = czRows('clientes'); return cl ? cl.find((c) => String(c.cliente_id) === String(CZ.clienteSel)) : null; };
@@ -601,7 +623,8 @@ dash.draw('home-clientes', (el) => {
   const cl = czRows('clientes'), tot = czRows('cli_totales');
   if (!cl || !tot) { czEstado(el, ['clientes', 'carteras']); return; }
   const ul = czEl('ul', 'hs-mini-list');
-  for (const c of cl.slice().sort((a, b) => String(a.cliente_id).localeCompare(String(b.cliente_id))).slice(0, 4)) {
+  const aumDe = (c) => { const f = CZ.agBase ? (CZ.agBase() || []).find((x) => x.id === String(c.cliente_id)) : null; return f ? f.eq : 0; };
+  for (const c of cl.slice().sort((a, b) => aumDe(b) - aumDe(a)).slice(0, 5)) {
     const li = czEl('li', 'hs-mini-row');
     const t = czEl('div', 'hs-mini-t');
     const n = tot.find((r) => r.cliente_id === String(c.cliente_id));

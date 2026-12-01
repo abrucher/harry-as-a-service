@@ -93,7 +93,10 @@ function pfItems() {
       clientes: pfAsignados('adaptado', p.id), monto: null, rent: r ? r.tot : null, pesos, meses, fila: p });
   }
   const orden = { harry: 0, sim: 1, custom: 2 };
-  return items.sort((a, b) => orden[a.tipo] - orden[b.tipo] || a.nombre.localeCompare(b.nombre));
+  // las estrategias Harry van de menor a mayor riesgo, primero USD
+  const PERF = ['Conservador', 'Moderado', 'Balanceado', 'Crecimiento', 'Agresivo'];
+  const riesgo = (x) => { const i = PERF.findIndex((p) => x.nombre.includes(p)); return i < 0 ? 99 : i; };
+  return items.sort((a, b) => orden[a.tipo] - orden[b.tipo] || (a.tipo === 'harry' ? b.moneda.localeCompare(a.moneda) || riesgo(a) - riesgo(b) : 0) || a.nombre.localeCompare(b.nombre));
 }
 PF.pfItems = pfItems;
 

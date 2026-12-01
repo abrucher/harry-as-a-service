@@ -8,6 +8,8 @@
     guardadas: `data/users/${UID}/harry/simulaciones`,
     mis_carteras: `data/users/${UID}/harry/carteras`,
     adaptados: 'data/harry/adaptados',
+    acciones: 'data/harry/acciones',
+    campanas: 'data/harry/campanas',
   };
 
   const CLIENTES = [
@@ -61,6 +63,8 @@
     if (path.includes('/harry/simulaciones')) return 'guardadas';
     if (path.includes('/harry/carteras')) return 'mis_carteras';
     if (path.startsWith(PREFIX.adaptados)) return 'adaptados';
+    if (path.startsWith(PREFIX.acciones)) return 'acciones';
+    if (path.startsWith(PREFIX.campanas)) return 'campanas';
     return null;
   }
 
@@ -121,10 +125,14 @@
     },
   };
 
-  root.dash.setSource('clientes', CLIENTES);
-  root.dash.setSource('carteras', PROPUESTAS.map(({ posiciones, ...row }) => row));
-  root.dash.setSource('posiciones', POSICIONES);
+  // la base ficticia completa (runtime/demo.js, generada por tools/generar_demo.py) reemplaza a la mínima
+  const DEMO = root.HARRY_DEMO;
+  root.dash.setSource('clientes', DEMO ? DEMO.clientes : CLIENTES);
+  root.dash.setSource('carteras', DEMO ? DEMO.carteras : PROPUESTAS.map(({ posiciones, ...row }) => row));
+  root.dash.setSource('posiciones', DEMO ? DEMO.posiciones : POSICIONES);
   publish('guardadas');
   publish('mis_carteras');
   publish('adaptados');
+  publish('acciones');
+  publish('campanas');
 })(window);
