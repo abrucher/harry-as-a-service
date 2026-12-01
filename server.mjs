@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const filesDir = path.join(root, 'files');
 const port = Number(process.env.PORT) || 4173;
-const motoUrl = process.env.HARRY_MOTO_URL || 'http://127.0.0.1:8080/moto_harry';
+const motoUrl = process.env.HARRY_MOTO_URL || 'https://xq3ff92z5b.execute-api.us-east-1.amazonaws.com/moto_harry';
 
 const types = {
   '.html': 'text/html; charset=utf-8',
