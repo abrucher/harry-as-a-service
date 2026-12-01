@@ -580,7 +580,7 @@ dash.draw('home-recientes', (el) => {
   if (!g) { czEstado(el, ['guardadas']); return; }
   const filas = g.slice().sort((a, b) => String(b.guardada || '').localeCompare(String(a.guardada || ''))).slice(0, 4);
   if (!filas.length) {
-    el.appendChild(CZ.vacio({ icono: 'simulacion', titulo: 'Aún no tienes simulaciones guardadas', texto: 'Crea una y guárdala desde sus resultados para verla aquí.', boton: { texto: 'Nueva simulación', accion: () => CZ.nueva() } }));
+    el.appendChild(CZ.vacio({ icono: 'simulacion', titulo: 'Aún no tienes simulaciones guardadas', texto: 'Crea una y guárdala desde sus resultados para verla aquí.', boton: { texto: 'Ir a Portafolios →', icono: null, accion: () => CZ.ir && CZ.ir('portafolios') } }));
     return;
   }
   const ul = czEl('ul', 'hs-mini-list');

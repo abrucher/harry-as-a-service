@@ -147,7 +147,7 @@ function mzRespCompara(q, tks) {
   if (monedas.length > 1) texto.push('Ojo: mezcla instrumentos en USD y en CLP; cada rentabilidad está en su propia moneda.');
   return {
     texto,
-    grafico: { tipo: 'linea', titulo: 'Evolución en base 100', series: ms.map((m) => ({ nombre: m.t, pts: m.pts.map((p) => ({ mes: p.mes, v: (100 * p.v) / m.pts[0].v })) })) },
+    grafico: { tipo: 'linea', fmt: 'pct', titulo: 'Rentabilidad acumulada', series: ms.map((m) => ({ nombre: m.t, pts: m.pts.map((p) => ({ mes: p.mes, v: p.v / m.pts[0].v - 1 })) })) },
     tabla: mzTabla(['Instrumento', 'Moneda', 'Rentabilidad', 'Anual', 'Volatilidad', 'Peor caída', 'Último cierre'],
       orden.map((m) => [m.t, m.m, mzSigno(m.tot), mzP1(m.anual), mzP1(m.vol), mzP1(m.dd), `${m.m === 'USD' ? 'US$' : '$'} ${mzD2(m.ultimo.v)} (${mzMes(m.ultimo.mes)})`])),
   };
@@ -393,7 +393,7 @@ function mzRespInfo(u) {
   return {
     texto,
     pasos: ['Entendí: ficha de un instrumento', `Instrumento: ${u.t.replace(/\.SN$/, '')}`, 'Período: toda la historia disponible'],
-    grafico: { tipo: 'linea', titulo: 'Evolución en base 100', series: [{ nombre: u.t, pts: all.pts.map((p) => ({ mes: p.mes, v: (100 * p.v) / all.pts[0].v })) }] },
+    grafico: { tipo: 'linea', fmt: 'pct', titulo: 'Rentabilidad acumulada', series: [{ nombre: u.t, pts: all.pts.map((p) => ({ mes: p.mes, v: p.v / all.pts[0].v - 1 })) }] },
     acciones: ref !== u.t ? [{ label: `Comparar con ${ref}`, q: `Compara ${u.t} y ${ref} en 3 años` }, { label: `Peores meses de ${u.t.replace(/\.SN$/, '')}`, q: `Peores meses de ${u.t} en 3 años` }] : [],
   };
 }
@@ -502,7 +502,7 @@ function mzRespExtremos(q, tks) {
     texto: [filas.length === 1 ? `${per.txt[0].toUpperCase()}${per.txt.slice(1)}, el máximo de ${f0.u.t} fue ${mzMon(f0.u.m)} ${mzD2(f0.max.v)} (${mzMes(f0.max.mes)}) y el mínimo ${mzMon(f0.u.m)} ${mzD2(f0.min.v)} (${mzMes(f0.min.mes)}). Hoy está ${f0.bajo < -0.0005 ? `${mzP1(-f0.bajo)} bajo su máximo` : 'en su máximo'}.` : `Máximos y mínimos de cierre ${per.txt}.`],
     pasos: ['Entendí: máximos y mínimos', `Instrumentos: ${filas.map((f) => f.u.t.replace(/\.SN$/, '')).join(', ')}`, `Período: ${per.txt.replace(/^en /, '')}`],
     tabla: mzTabla(['Instrumento', 'Máximo', 'Mes del máximo', 'Mínimo', 'Mes del mínimo', 'Distancia al máximo'], filas.map((f) => [f.u.t, `${mzMon(f.u.m)} ${mzD2(f.max.v)}`, mzMes(f.max.mes), `${mzMon(f.u.m)} ${mzD2(f.min.v)}`, mzMes(f.min.mes), mzP1(f.bajo)])),
-    grafico: { tipo: 'linea', titulo: 'Evolución en base 100', series: filas.map((f) => ({ nombre: f.u.t, pts: f.m.pts.map((p) => ({ mes: p.mes, v: (100 * p.v) / f.m.pts[0].v })) })) },
+    grafico: { tipo: 'linea', fmt: 'pct', titulo: 'Rentabilidad acumulada', series: filas.map((f) => ({ nombre: f.u.t, pts: f.m.pts.map((p) => ({ mes: p.mes, v: p.v / f.m.pts[0].v - 1 })) })) },
   };
 }
 
@@ -630,14 +630,16 @@ document.querySelectorAll('#hs-chat-q').forEach((inp) => inp.addEventListener('k
 document.querySelectorAll('#hs-chat-limpiar').forEach((b) => b.addEventListener('click', () => { MZ.chat = []; dash.draw('chat'); const q = document.querySelector('#hs-chat-q'); if (q) q.focus(); }));
 
 function mzLinea(el, g, alto) {
-  const W = Math.max(260, el.clientWidth), H = alto || 220, m = { t: 10, r: 10 + 7.5 * d3.max(g.series, (s) => `${s.nombre.replace(/\.SN$/, '')} 0000`.length), b: 26, l: 40 };
+  const fv = g.fmt === 'pct' ? mzSigno : mzN0;
+  const W = Math.max(260, el.clientWidth), H = alto || 220, m = { t: 10, r: 10 + 7.5 * d3.max(g.series, (s) => `${s.nombre.replace(/\.SN$/, '')} +000,0%`.length), b: 26, l: 40 };
   const meses = [...new Set(g.series.flatMap((s) => s.pts.map((p) => p.mes)))].sort();
   const vals = g.series.flatMap((s) => s.pts.map((p) => p.v));
   const y = d3.scaleLinear().domain(d3.extent(vals)).nice().range([H - m.b, m.t]);
   const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${g.titulo}: ${g.series.map((s) => s.nombre).join(', ')}`);
-  const ay = svg.append('g'); ay.call(d3.axisLeft(y).ticks(4).tickSize(0)).select('.domain').remove();
+  const ay = svg.append('g'); ay.call(d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(g.fmt === 'pct' ? mzP0 : null)).select('.domain').remove();
   let w = 0; ay.selectAll('text').each(function () { w = Math.max(w, this.getComputedTextLength()); }); m.l = Math.ceil(w) + 10; ay.attr('transform', `translate(${m.l},0)`);
   const x = d3.scalePoint().domain(meses).range([m.l + 6, W - m.r]);
+  if (g.fmt === 'pct' && y.domain()[0] < 0 && y.domain()[1] > 0) svg.insert('line', ':first-child').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
   svg.insert('g', ':first-child').attr('class', 'hs-gl').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d));
   const paso = Math.max(1, Math.ceil(meses.length / Math.max(2, Math.floor((W - m.l) / 70))));
   svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(meses.filter((_, i) => i % paso === 0)).tickFormat((d) => `${MZ_MESES[Number(d.slice(5, 7)) - 1]} ${d.slice(2, 4)}`).tickSizeOuter(0));
@@ -648,7 +650,7 @@ function mzLinea(el, g, alto) {
     if (s.pts.length) fin.push({ n: s.nombre, y: y(s.pts.at(-1).v), col, v: s.pts.at(-1).v });
   });
   fin.sort((a, b) => a.y - b.y); for (let i = 1; i < fin.length; i++) if (fin[i].y - fin[i - 1].y < 12) fin[i].y = fin[i - 1].y + 12;
-  svg.selectAll('text.fin').data(fin).join('text').attr('class', 'fin').attr('x', W - m.r + 6).attr('y', (f) => f.y + 4).style('fill', (f) => f.col).text((f) => `${f.n.replace(/\.SN$/, '')} ${mzN0(f.v)}`);
+  svg.selectAll('text.fin').data(fin).join('text').attr('class', 'fin').attr('x', W - m.r + 6).attr('y', (f) => f.y + 4).style('fill', (f) => f.col).text((f) => `${f.n.replace(/\.SN$/, '')} ${fv(f.v)}`);
   const tip = d3.select(el).append('div').attr('class', 'hs-tip').style('display', 'none');
   const guia = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('display', 'none');
   svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
@@ -658,7 +660,7 @@ function mzLinea(el, g, alto) {
       guia.attr('x1', x(mm)).attr('x2', x(mm)).style('display', null);
       tip.node().replaceChildren();
       tip.append('div').attr('class', 'hs-tip-head').text(mzMes(mm));
-      g.series.forEach((s, i) => { const p = s.pts.find((z) => z.mes === mm); if (!p) return; const row = tip.append('div').attr('class', 'hs-tip-row'); const a = row.append('span'); a.append('i').attr('class', 'hs-sw').style('background-color', dash.colors.at(i % dash.colors.length)); a.append('span').text(s.nombre); row.append('span').text(mzN0(p.v)); });
+      g.series.forEach((s, i) => { const p = s.pts.find((z) => z.mes === mm); if (!p) return; const row = tip.append('div').attr('class', 'hs-tip-row'); const a = row.append('span'); a.append('i').attr('class', 'hs-sw').style('background-color', dash.colors.at(i % dash.colors.length)); a.append('span').text(s.nombre); row.append('span').text(fv(p.v)); });
       const box = el.getBoundingClientRect(), sc = box.width / W, left = x(mm) * sc;
       tip.style('display', null); const tw = tip.node().offsetWidth;
       tip.style('top', '8px').style('left', `${left + 14 + tw > box.width ? Math.max(0, left - tw - 14) : left + 14}px`);
@@ -808,25 +810,31 @@ dash.draw('mz-resumen', (el) => {
   el.replaceChildren();
   const univ = mzUniverso();
   const get = (t) => univ.find((u) => u.t === t);
-  const spy = mzMes1(get('SPYM')), ipsa = mzMes1(get('CFIETFIPSA'));
+  const m12 = (u) => (u ? mzMetricas(u, mzRango(u.pr, { meses: 12 })) : null);
+  const spy = m12(get('SPYM')), ipsa = m12(get('CFIETFIPSA'));
+  const spyM = mzMes1(get('SPYM')), ipsaM = mzMes1(get('CFIETFIPSA'));
   const ms = univ.map(mzMes1).filter(Boolean);
   const sube = ms.filter((x) => x.tot > 0).length;
-  const best = ms.length ? ms.slice().sort((a, b) => b.tot - a.tot)[0] : null;
-  const mes = spy ? mzMes(spy.ultimo.mes) : '';
-  const items = [
-    ['usd', spy ? mzSigno(spy.tot) : '—', spy && spy.tot < 0, 'S&P 500 (SPYM)', 'Compara SPYM, QQQM y AGG en 12 meses'],
-    ['clp', ipsa ? mzSigno(ipsa.tot) : '—', ipsa && ipsa.tot < 0, 'IPSA (CFIETFIPSA)', 'Ranking de acciones chilenas este año'],
-    ['amp', ms.length ? `${sube} de ${ms.length}` : '—', false, 'Instrumentos al alza', '¿Cómo le fue al mercado el último mes?'],
-    ['best', best ? mzSigno(best.tot) : '—', false, best ? `Mejor del mes: ${best.t.replace(/\.SN$/, '')}` : 'Mejor del mes', best ? `Volatilidad de ${best.t.replace(/\.SN$/, '')} en 12 meses` : 'Ranking de instrumentos en 12 meses'],
+  const mes = spyM ? mzMes(spyM.ultimo.mes).split(' ')[0] : '';
+  // el mejor de tus portafolios en 12 meses (Harry y custom con composición)
+  const items = MZ.pfItems ? MZ.pfItems().filter((x) => x.pesos && x.pesos.length) : [];
+  const ports = items.map((x) => ({ x, r: MZ.pfRend ? MZ.pfRend(x.pesos, x.moneda, 12) : null })).filter((o) => o.r).sort((a, b) => b.r.tot - a.r.tot);
+  const best = ports[0];
+  const datos = [
+    { ico: 'usd', num: spy ? mzSigno(spy.tot) : '—', neg: spy && spy.tot < 0, label: 'S&P 500 · 12 meses', sub: spyM ? `En ${mes}: ${mzSigno(spyM.tot)}` : '', q: 'Compara SPYM, QQQM y AGG en 12 meses' },
+    { ico: 'clp', num: ipsa ? mzSigno(ipsa.tot) : '—', neg: ipsa && ipsa.tot < 0, label: 'IPSA · 12 meses', sub: ipsaM ? `En ${mes}: ${mzSigno(ipsaM.tot)}` : '', q: 'Ranking de acciones chilenas en 12 meses' },
+    { ico: 'best', num: best ? mzSigno(best.r.tot) : '—', neg: best && best.r.tot < 0, label: 'Tu mejor portafolio', sub: best ? `${best.x.nombre} · 12 meses` : 'Sin portafolios con composición', vista: 'portafolios' },
+    { ico: 'amp', num: ms.length ? `${sube} de ${ms.length}` : '—', label: `Al alza en ${mes || 'el mes'}`, sub: 'Instrumentos en USD y CLP', q: '¿Cómo le fue al mercado el último mes?' },
   ];
-  for (const [ico, num, neg, label, q] of items) {
+  for (const d of datos) {
     const b = mzEl('button', 'hs-res-i'); b.type = 'button';
-    b.title = `Preguntar a Harry Mercados: ${q}`;
+    b.title = d.q ? `Preguntar a Harry Mercados: ${d.q}` : 'Ver portafolios';
     const i = mzEl('span', 'hs-res-ico'); i.setAttribute('aria-hidden', 'true');
-    i.appendChild(mzSvg(`<svg viewBox="0 0 24 24" focusable="false">${MZ_ICO[ico]}</svg>`));
-    const t = mzEl('span', 'hs-res-t'); t.append(mzEl('b', neg ? 'is-neg' : null, num), mzEl('span', null, label));
-    b.append(i, t, mzSvg('<svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>'));
-    b.onclick = () => MZ.abrirMercados(q);
+    i.appendChild(mzSvg(`<svg viewBox="0 0 24 24" focusable="false">${MZ_ICO[d.ico]}</svg>`));
+    const tx = mzEl('span', 'hs-res-t'); tx.append(mzEl('b', d.neg ? 'is-neg' : null, d.num), mzEl('span', null, d.label));
+    if (d.sub) tx.appendChild(mzEl('small', 'hs-res-sub', d.sub));
+    b.append(i, tx, mzSvg('<svg class="hs-ico hs-res-go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>'));
+    b.onclick = () => (d.q ? MZ.abrirMercados(d.q) : MZ.ir && MZ.ir(d.vista));
     el.appendChild(b);
   }
 });
@@ -835,25 +843,46 @@ dash.draw('mz-graf-ref', (el) => {
   const univ = mzUniverso();
   const series = ['CFIETFIPSA', 'SPYM'].map((tk) => univ.find((u) => u.t === tk)).filter(Boolean).map((u) => {
     const r = mzMetricas(u, mzRango(u.pr, { meses: 12 }));
-    return r ? { nombre: u.t, pts: r.pts.map((p) => ({ mes: p.mes, v: (p.v / r.pts[0].v) * 100 })) } : null;
+    return r ? { nombre: u.t, pts: r.pts.map((p) => ({ mes: p.mes, v: p.v / r.pts[0].v - 1 })) } : null;
   }).filter(Boolean);
   if (!series.length) { mzCargando(el); return; }
   el.replaceChildren();
-  mzLinea(el, { tipo: 'linea', titulo: 'Índices de referencia, base 100', series }, 240);
+  mzLinea(el, { tipo: 'linea', fmt: 'pct', titulo: 'Índices de referencia, rentabilidad acumulada', series }, 240);
 });
+// acciones chilenas, ETF locales (Singular, en CLP) y ETF globales (en USD)
+MZ.grp = MZ.grp || { mes: 'acc', top: 'acc' };
+const MZ_GRP = { acc: 'acciones chilenas', loc: 'ETF locales', glo: 'ETF globales' };
+const mzDeGrupo = (u, g) => (g === 'glo' ? u.m === 'USD' : u.m === 'CLP' && (g === 'loc' ? /^CFI/.test(u.t) : !/^CFI/.test(u.t)));
 dash.draw('mz-graf-mes', (el) => {
-  const univ = mzUniverso();
+  const univ = mzUniverso().filter((u) => mzDeGrupo(u, MZ.grp.mes));
   if (!univ.length) { mzCargando(el); return; }
   const r = mzRespMercado('mercado', univ);
   el.replaceChildren();
   if (r.grafico) mzBarras(el, r.grafico); else mzCargando(el, r.texto[0]);
 });
 dash.draw('mz-graf-top', (el) => {
-  const univ = mzUniverso();
+  const univ = mzUniverso().filter((u) => mzDeGrupo(u, MZ.grp.top));
   if (!univ.length) { mzCargando(el); return; }
   const r = mzRespRanking('ranking 12 meses', univ);
   el.replaceChildren();
   if (r.grafico) mzBarras(el, r.grafico); else mzCargando(el, r.texto[0]);
+});
+
+document.querySelectorAll('[data-mz-grp]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  MZ.grp[g.dataset.mzGrp] = b.dataset.g;
+  g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  dash.draw(g.dataset.mzGrp === 'mes' ? 'mz-graf-mes' : 'mz-graf-top');
+  if (typeof mzPintarAsk === 'function') mzPintarAsk();
+})));
+
+// rentabilidad histórica de los portafolios Harry y custom (composición actual, base 100)
+dash.draw('mz-graf-port', (el) => {
+  const items = MZ.pfItems ? MZ.pfItems().filter((x) => x.pesos && x.pesos.length) : [];
+  const series = items.map((x) => { const r = MZ.pfRend(x.pesos, x.moneda, 36); return r ? { nombre: `${x.nombre} (${x.moneda})`, pts: r.pts.map((p) => ({ mes: p.mes, v: p.v / 100 - 1 })) } : null; }).filter(Boolean);
+  if (!series.length) { mzCargando(el, items.length ? 'Cargando precios…' : 'Aún no hay portafolios con composición para comparar.'); return; }
+  el.replaceChildren();
+  mzLinea(el, { tipo: 'linea', fmt: 'pct', titulo: 'Rentabilidad de tus portafolios', series }, 240);
+  dash.draw('mz-resumen');
 });
 
 // ---------- panel de Harry Mercados: botón flotante, resumen y gráficos ----------
@@ -869,12 +898,19 @@ function mzPanel(abrir) {
     requestAnimationFrame(() => { const q = document.querySelector('#hs-chat-q'); if (q) q.focus(); });
   } else if (fab) fab.focus();
   // los gráficos se ajustan al nuevo ancho
-  requestAnimationFrame(() => ['mz-graf-ref', 'mz-graf-mes', 'mz-graf-top'].forEach((d) => dash.draw(d)));
+  requestAnimationFrame(() => ['mz-graf-ref', 'mz-graf-mes', 'mz-graf-top', 'mz-graf-port'].forEach((d) => dash.draw(d)));
 }
 MZ.abrirMercados = (q) => { mzPanel(true); if (q) mzPreguntar(q); };
 document.querySelectorAll('#mz-fab').forEach((b) => b.addEventListener('click', () => mzPanel(true)));
 document.querySelectorAll('#mz-cerrar').forEach((b) => b.addEventListener('click', () => mzPanel(false)));
 document.querySelectorAll('[data-mz-q]').forEach((b) => b.addEventListener('click', () => MZ.abrirMercados(b.dataset.mzQ)));
+const MZ_Q_GRP = {
+  mes: { acc: '¿Cómo le fue al mercado en pesos el último mes?', loc: '¿Cómo le fue al mercado en pesos el último mes?', glo: '¿Cómo le fue al mercado en dólares el último mes?' },
+  top: { acc: 'Ranking de acciones chilenas en 12 meses', loc: 'Ranking de ETF en pesos en 12 meses', glo: 'Ranking de ETF en dólares en 12 meses' },
+};
+const mzPintarAsk = () => document.querySelectorAll('[data-mz-q-grp]').forEach((b) => { b.title = `Harry analiza: ${MZ_Q_GRP[b.dataset.mzQGrp][MZ.grp[b.dataset.mzQGrp]]}`; });
+document.querySelectorAll('[data-mz-q-grp]').forEach((b) => b.addEventListener('click', () => MZ.abrirMercados(MZ_Q_GRP[b.dataset.mzQGrp][MZ.grp[b.dataset.mzQGrp]])));
+mzPintarAsk();
 document.querySelectorAll('#home-harry').forEach((b) => b.addEventListener('click', () => { if (MZ.ir) MZ.ir('mercados'); MZ.abrirMercados(); }));
 document.addEventListener('keydown', (e) => {
   const p = document.querySelector('#mz-panel');
