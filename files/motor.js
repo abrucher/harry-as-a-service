@@ -11,7 +11,7 @@
   let serie = 0;
   function motoUrl() {
     if (root.HARRY_MOTO_URL) return root.HARRY_MOTO_URL;
-    return 'http://localhost:8080/moto_harry';
+    return 'https://xq3ff92z5b.execute-api.us-east-1.amazonaws.com/moto_harry';
   }
   function reiniciar() { serie += 1; LISTO.clear(); VUELO.clear(); }
   function avisar() {

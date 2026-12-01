@@ -419,7 +419,7 @@ function wzSimular() {
     const tick = () => {
       if (!WZ.pendiente) return;
       const s = dash.data('sim');
-      if (Date.now() - inicio >= 45000 && s.status === 'ok' && s.data && s.data.pendiente) {
+      if (Date.now() - inicio >= 120000 && s.status === 'ok' && s.data && s.data.pendiente) {
         WZ.pendiente = false;
         WZ.firmaEsperada = null;
         wzAll('#hs-cargando').forEach((o) => { o.hidden = true; });
@@ -428,7 +428,7 @@ function wzSimular() {
         dash.draw('val-3');
         return;
       }
-      if (Date.now() - inicio >= 45000) WZ.firmaEsperada = null;
+      if (Date.now() - inicio >= 120000) WZ.firmaEsperada = null;
       wzTerminar();
       if (WZ.pendiente) setTimeout(tick, 400);
     };
